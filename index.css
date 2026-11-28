@@ -1,7 +1,23 @@
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
-body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* Avoid accidental iPhone long-press selection/copy callouts in the app UI. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  /* Keep typing, editing, and native form interaction fully usable. */
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
 .rh-app-shell {
   font-family: "Inter", "Noto Sans Arabic", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Malayalam", "Noto Sans SC", "Noto Sans TC", "Segoe UI", system-ui, sans-serif;
 }
