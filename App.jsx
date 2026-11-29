@@ -55,6 +55,8 @@ const RESTORABLE_SCREENS = new Set(["hub", "program", "guides", "chat", "journal
 const ACTIVITY_PREF_KEY = "rh_activity_tracking_on";
 const ACTIVITY_HEARTBEAT_MS = 60 * 1000;
 const ACTIVITY_ACTIVE_WINDOW_MS = 2 * 60 * 1000;
+const ACTIVITY_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+const ACTIVITY_REPORT_THRESHOLD_SECONDS = 10 * 60;
 const ACTIVITY_SECTIONS = ["Home", "Program", "Journal", "Resources", "Guides", "Toolkit", "Settings", "Support", "Admin"];
 function activitySectionForScreen(screen) {
   if (["program", "programInfo", "bookAppointment"].includes(screen)) return "Program";
@@ -476,70 +478,95 @@ function useActivityTracking({ session, screen, displayName, enabled, ready }) {
   const activitySessionRef = useRef(null);
   const sectionRef = useRef(activitySectionForScreen(screen));
   const displayNameRef = useRef(displayName || "Member");
-  sectionRef.current = activitySectionForScreen(screen);
+  const lastActivityAtRef = useRef(0);
+  const activeRef = useRef(false);
+  const writeQueueRef = useRef(Promise.resolve());
   displayNameRef.current = displayName || "Member";
 
   useEffect(() => {
     if (!authEnabled || !supabase || !session?.user?.id || !enabled || !ready) return undefined;
     let cancelled = false;
     const userId = session.user.id;
-    const touch = async () => {
-      if (cancelled) return;
-      const now = new Date().toISOString();
-      let usageError = null;
-      try {
-        if (!activitySessionRef.current) {
-          const sessionId = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-          const { error: sessionError } = await supabase.from("rh_usage_sessions").insert({ id: sessionId, user_id: userId, started_at: now, last_seen_at: now, section: sectionRef.current });
-          if (sessionError) throw sessionError;
-          if (!cancelled) activitySessionRef.current = sessionId;
-        } else {
-          const { error: updateError } = await supabase.from("rh_usage_sessions").update({ last_seen_at: now, section: sectionRef.current }).eq("id", activitySessionRef.current).eq("user_id", userId);
-          if (updateError) throw updateError;
-        }
-      } catch (error) {
-        usageError = error;
+    const queue = (work) => {
+      writeQueueRef.current = writeQueueRef.current.then(() => work()).catch((error) => {
         if (import.meta.env?.DEV) console.warn("Activity usage write failed", error?.code || error?.message || "unknown");
-      }
-      try {
+      });
+      return writeQueueRef.current;
+    };
+    const makeId = () => typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const clearPresence = () => void supabase.from("rh_activity_presence").delete().eq("user_id", userId);
+    const finish = (endedAt = lastActivityAtRef.current || Date.now()) => {
+      const id = activitySessionRef.current;
+      activeRef.current = false;
+      activitySessionRef.current = null;
+      if (!id) { clearPresence(); return; }
+      const stamp = new Date(Math.min(Date.now(), endedAt)).toISOString();
+      queue(() => supabase.from("rh_usage_sessions").update({ ended_at: stamp, last_seen_at: stamp, section: sectionRef.current }).eq("id", id).eq("user_id", userId));
+      clearPresence();
+    };
+    const touch = () => {
+      if (cancelled || document.visibilityState !== "visible") return;
+      const nowMs = Date.now();
+      if (nowMs - lastActivityAtRef.current > ACTIVITY_IDLE_TIMEOUT_MS) finish(lastActivityAtRef.current);
+      lastActivityAtRef.current = nowMs;
+      activeRef.current = true;
+      const now = new Date(nowMs).toISOString();
+      queue(async () => {
+        if (!activitySessionRef.current) {
+          const id = makeId();
+          const { error } = await supabase.from("rh_usage_sessions").insert({ id, user_id: userId, started_at: now, last_seen_at: now, section: sectionRef.current });
+          if (error) throw error;
+          if (!cancelled) activitySessionRef.current = id;
+        } else {
+          const { error } = await supabase.from("rh_usage_sessions").update({ last_seen_at: now }).eq("id", activitySessionRef.current).eq("user_id", userId);
+          if (error) throw error;
+        }
         const { error: presenceError } = await supabase.from("rh_activity_presence").upsert({ user_id: userId, display_name: displayNameRef.current, section: sectionRef.current, last_seen_at: now, updated_at: now }, { onConflict: "user_id" });
         if (presenceError) throw presenceError;
-      } catch (error) {
-        if (import.meta.env?.DEV) console.warn("Activity presence write failed", error?.code || error?.message || "unknown");
-      }
-      if (usageError && import.meta.env?.DEV) console.warn("Activity presence was attempted despite usage write failure");
+      });
     };
-    const finish = () => {
-      const id = activitySessionRef.current;
-      if (!id) return;
-      const now = new Date().toISOString();
-      void supabase.from("rh_usage_sessions").update({ ended_at: now, last_seen_at: now, section: sectionRef.current }).eq("id", id).eq("user_id", userId);
-      void supabase.from("rh_activity_presence").delete().eq("user_id", userId);
-      activitySessionRef.current = null;
-    };
-    void touch();
-    const timer = setInterval(touch, ACTIVITY_HEARTBEAT_MS);
-    const onVisible = () => { if (document.visibilityState === "visible") void touch(); };
-    const onExit = () => finish();
+    const onActivity = () => { if (document.visibilityState === "visible") touch(); };
+    const onVisible = () => { if (document.visibilityState === "hidden") finish(lastActivityAtRef.current); else onActivity(); };
+    const onExit = () => finish(lastActivityAtRef.current);
+    lastActivityAtRef.current = Date.now();
+    touch();
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastActivityAtRef.current > ACTIVITY_IDLE_TIMEOUT_MS) finish(lastActivityAtRef.current);
+      else touch();
+    }, ACTIVITY_HEARTBEAT_MS);
+    ["pointerdown", "keydown", "touchstart", "scroll", "focus"].forEach((event) => window.addEventListener(event, onActivity, { passive: true }));
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("pagehide", onExit);
     window.addEventListener("beforeunload", onExit);
     return () => {
       cancelled = true;
       clearInterval(timer);
+      ["pointerdown", "keydown", "touchstart", "scroll", "focus"].forEach((event) => window.removeEventListener(event, onActivity));
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pagehide", onExit);
       window.removeEventListener("beforeunload", onExit);
-      finish();
+      finish(lastActivityAtRef.current);
     };
   }, [session?.user?.id, enabled, ready]);
 
   useEffect(() => {
-    if (!activitySessionRef.current || !supabase || !session?.user?.id || !enabled) return;
-    const now = new Date().toISOString();
-    void supabase.from("rh_usage_sessions").update({ last_seen_at: now, section: sectionRef.current }).eq("id", activitySessionRef.current).eq("user_id", session.user.id);
-    void supabase.from("rh_activity_presence").upsert({ user_id: session.user.id, display_name: displayNameRef.current, section: sectionRef.current, last_seen_at: now, updated_at: now }, { onConflict: "user_id" });
-  }, [screen, enabled, session?.user?.id]);
+    if (!supabase || !session?.user?.id || !enabled || !ready || !activeRef.current || document.visibilityState !== "visible") return;
+    const previousSection = sectionRef.current;
+    const nextSection = activitySectionForScreen(screen);
+    if (previousSection === nextSection) return;
+    const now = Date.now();
+    const id = activitySessionRef.current;
+    activeRef.current = false;
+    activitySessionRef.current = null;
+    const stamp = new Date(now).toISOString();
+    if (id) writeQueueRef.current = writeQueueRef.current.then(() => supabase.from("rh_usage_sessions").update({ ended_at: stamp, last_seen_at: stamp, section: previousSection }).eq("id", id).eq("user_id", session.user.id));
+    sectionRef.current = nextSection;
+    activeRef.current = true;
+    lastActivityAtRef.current = now;
+    const newId = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    writeQueueRef.current = writeQueueRef.current.then(() => supabase.from("rh_usage_sessions").insert({ id: newId, user_id: session.user.id, started_at: stamp, last_seen_at: stamp, section: nextSection })).then(() => { activitySessionRef.current = newId; });
+  }, [screen, enabled, ready, session?.user?.id]);
 }
 
 export default function App() {
@@ -4238,28 +4265,30 @@ function AdminActivity({ onBack }) {
   const now = Date.now();
   const durationFor = (row) => {
     const start = new Date(row.started_at).getTime();
-    const end = row.ended_at ? new Date(row.ended_at).getTime() : Math.min(now, new Date(row.last_seen_at || row.started_at).getTime() + ACTIVITY_ACTIVE_WINDOW_MS);
+    const lastSeen = new Date(row.last_seen_at || row.started_at).getTime();
+    const end = row.ended_at ? new Date(row.ended_at).getTime() : Math.min(now, lastSeen + ACTIVITY_ACTIVE_WINDOW_MS);
     return Math.max(0, (end - start) / 1000);
   };
   const usage = sessions || [];
   const totalFor = (rangeMs) => usage.filter((row) => now - new Date(row.started_at).getTime() <= rangeMs).reduce((sum, row) => sum + durationFor(row), 0);
   const memberStats = Object.values(usage.reduce((all, row) => {
     const key = row.user_id || "unknown";
-    if (!all[key]) all[key] = { id: key, name: userNames[key] || "Member", day: 0, week: 0, month: 0 };
+    if (!all[key]) all[key] = { id: key, name: userNames[key] || "Member", day: 0, week: 0, month: 0, sections: Object.fromEntries(ACTIVITY_SECTIONS.map((section) => [section, 0])) };
     const age = now - new Date(row.started_at).getTime();
     const seconds = durationFor(row);
     if (age <= 24 * 60 * 60 * 1000) all[key].day += seconds;
     if (age <= 7 * 24 * 60 * 60 * 1000) all[key].week += seconds;
-    if (age <= 30 * 24 * 60 * 60 * 1000) all[key].month += seconds;
+    if (age <= 30 * 24 * 60 * 60 * 1000) { all[key].month += seconds; if (all[key].sections[row.section] !== undefined) all[key].sections[row.section] += seconds; }
     return all;
   }, {})).sort((a, b) => b.month - a.month);
+  const qualifiedMembers = memberStats.filter((row) => row.month > ACTIVITY_REPORT_THRESHOLD_SECONDS);
   const byBucket = { Morning: 0, Afternoon: 0, Evening: 0, "Late night": 0 };
   usage.forEach((row) => { const hour = new Date(row.started_at).getHours(); const bucket = hour >= 5 && hour < 12 ? "Morning" : hour >= 12 && hour < 17 ? "Afternoon" : hour >= 17 && hour < 22 ? "Evening" : "Late night"; byBucket[bucket] += durationFor(row); });
   return (
     <>
       <Brand right={<BackBtn onBack={onBack} label="Admin" />} />
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, marginBottom: 4 }}><Radio size={18} color={T.greenDk} /><h2 style={{ fontSize: 18, margin: 0, flex: 1 }}>Activity &amp; usage</h2><button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void load(); }} disabled={refreshing} aria-label="Refresh activity data" title="Refresh activity data" style={{ display: "inline-flex", alignItems: "center", gap: 6, border: `1px solid ${T.line}`, background: refreshing ? "#f1f3f2" : T.card, color: T.greenDk, borderRadius: 999, padding: "7px 10px", fontSize: 12, fontWeight: 750, cursor: refreshing ? "default" : "pointer", opacity: refreshing ? 0.7 : 1 }}><RotateCcw size={14} style={{ transform: refreshing ? "rotate(180deg)" : "none", transition: "transform .25s" }} />{refreshing ? "Refreshing…" : "Refresh"}</button></div>
-      <p style={{ fontSize: 13, color: T.sub, margin: "0 2px 14px", lineHeight: 1.5 }}>Admin-only service information. This view contains timestamps and broad section names only — never journal entries, notes, chats, uploads, or other private content.</p>
+      <p style={{ fontSize: 13, color: T.sub, margin: "0 2px 14px", lineHeight: 1.5 }}>Admin-only service information. Usage counts visible, active time only and stops after 5 minutes without activity or when the app is hidden. Reports use broad section names only — never guide titles, journal entries, notes, chats, uploads, or other private content.</p>
       {error && <div style={{ background: "#fff4f2", color: "#a4453c", borderRadius: 12, padding: 11, fontSize: 12.5, marginBottom: 12 }}>{error}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginBottom: 16 }}>
         <div style={{ background: "#eaf6ef", borderRadius: 16, padding: 14 }}><div style={{ fontSize: 12, color: T.sub }}>Active now</div><div style={{ fontSize: 28, fontWeight: 850, color: T.greenDk }}>{active.length}</div><div style={{ fontSize: 11, color: T.sub }}>seen within 2 minutes</div></div>
@@ -4275,8 +4304,9 @@ function AdminActivity({ onBack }) {
       <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}>
         {[['Today', 24 * 60 * 60 * 1000], ['Last 7 days', 7 * 24 * 60 * 60 * 1000], ['Last 30 days', 30 * 24 * 60 * 60 * 1000]].map(([label, ms]) => <div key={label} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: label === "Last 30 days" ? "none" : `1px solid ${T.line}`, fontSize: 13.5 }}><span>{label}</span><strong>{formatDuration(totalFor(ms))}</strong></div>)}
       </div>
-      <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 750, marginBottom: 8 }}>Usage by member</div>{memberStats.length === 0 ? <div style={{ color: T.sub, fontSize: 13 }}>No usage sessions recorded yet.</div> : memberStats.map((row) => <div key={row.id} style={{ padding: "9px 0", borderBottom: `1px solid ${T.line}` }}><div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 5 }}>{row.name}</div><div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5, fontSize: 11.5, color: T.sub }}><span>Day <strong style={{ color: T.ink }}>{formatDuration(row.day)}</strong></span><span>Week <strong style={{ color: T.ink }}>{formatDuration(row.week)}</strong></span><span>Month <strong style={{ color: T.ink }}>{formatDuration(row.month)}</strong></span></div></div>)}</div>
-      <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft }}><div style={{ fontWeight: 750, marginBottom: 8 }}>Peak usage periods</div>{Object.entries(byBucket).map(([label, seconds]) => <div key={label} style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", fontSize: 13, color: T.sub }}><span>{label}</span><strong style={{ color: T.ink }}>{formatDuration(seconds)}</strong></div>)}</div>
+      <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 750, marginBottom: 4 }}>Usage by member</div><div style={{ color: T.sub, fontSize: 12, lineHeight: 1.45, marginBottom: 8 }}>Section detail appears only after more than 10 minutes of counted active use in the last 30 days.</div>{memberStats.length === 0 ? <div style={{ color: T.sub, fontSize: 13 }}>No usage sessions recorded yet.</div> : memberStats.map((row) => <div key={row.id} style={{ padding: "9px 0", borderBottom: `1px solid ${T.line}` }}><div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 5 }}>{row.name}</div><div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5, fontSize: 11.5, color: T.sub }}><span>Day <strong style={{ color: T.ink }}>{formatDuration(row.day)}</strong></span><span>Week <strong style={{ color: T.ink }}>{formatDuration(row.week)}</strong></span><span>Month <strong style={{ color: T.ink }}>{formatDuration(row.month)}</strong></span></div></div>)}</div>
+      <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 750, marginBottom: 4 }}>Section engagement</div><div style={{ color: T.sub, fontSize: 12, lineHeight: 1.45, marginBottom: 8 }}>Broad categories only. Members under the 10-minute threshold are not listed here.</div>{qualifiedMembers.length === 0 ? <div style={{ color: T.sub, fontSize: 13 }}>No member has passed the 10-minute reporting threshold yet.</div> : qualifiedMembers.map((row) => <div key={row.id} style={{ padding: "9px 0", borderBottom: `1px solid ${T.line}` }}><div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 6 }}>{row.name}</div><div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "5px 10px", fontSize: 12, color: T.sub }}>{ACTIVITY_SECTIONS.filter((section) => row.sections[section] > 0).map((section) => <span key={section}>{section} <strong style={{ color: T.ink }}>{formatDuration(row.sections[section])}</strong></span>)}</div></div>)}</div>
+      <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft }}><div style={{ fontWeight: 750, marginBottom: 4 }}>Time-of-day activity</div><div style={{ color: T.sub, fontSize: 12, lineHeight: 1.45, marginBottom: 6 }}>Counted active time grouped into broad local-time periods.</div>{Object.entries(byBucket).map(([label, seconds]) => <div key={label} style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", fontSize: 13, color: T.sub }}><span>{label}</span><strong style={{ color: T.ink }}>{formatDuration(seconds)}</strong></div>)}</div>
     </>
   );
 }
