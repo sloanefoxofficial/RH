@@ -1510,7 +1510,8 @@ export default function App() {
             persona={guidePrompts.carlos ?? PERSONALITY_DEFAULTS.carlos}
             onOpenChat={(slug) => go("chat", slug)}
             onOpenJournal={() => openPlanDestination("journal")}
-             onStartPlan={() => { setOnbMode("full"); setOnbFromSignup(false); setOnbReturn("program"); setPlanSignupLanding(false); go("onboarding"); }}
+             onStartPlan={(restartMode) => { savePlan(null); saveProgress({}); if (restartMode === "scratch") saveAnswers({}); setOnbMode("full"); setOnbFromSignup(false); setOnbReturn("program"); setPlanSignupLanding(false); go("onboarding"); }}
+            onResetPlan={() => { savePlan(null); saveProgress({}); }}
             isSignupLanding={planSignupLanding}
             onBack={openHubFromPlan}
           />
@@ -6363,7 +6364,7 @@ function MerchPage({ onBack }) {
 }
 
 /* ---------- Your 8-week program page ---------- */
-function ProgramPage({ profile, plan, progress, saveProgress, answers, journalCount, chats, onSaveChat, memories, onConversation, voiceOn, setVoiceOn, responseSpeed, speechLang, onOpenTool, onOpenGames, persona, onOpenChat, onOpenJournal, onStartPlan, isSignupLanding, onBack }) {
+function ProgramPage({ profile, plan, progress, saveProgress, answers, journalCount, chats, onSaveChat, memories, onConversation, voiceOn, setVoiceOn, responseSpeed, speechLang, onOpenTool, onOpenGames, persona, onOpenChat, onOpenJournal, onStartPlan, onResetPlan, isSignupLanding, onBack }) {
   const [coachOpen, setCoachOpen] = useState(false);
   const programWelcome = PROGRAM_WELCOME_TEXT;
   const spokenProgramWelcome = spokenIntro("plan", programWelcome, speechLang);
@@ -6428,6 +6429,7 @@ function ProgramPage({ profile, plan, progress, saveProgress, answers, journalCo
   const currentWeekKeys = currentWeekData ? [...weekTaskKeys(currentWeekData), ...weeklyExtras(currentWeekData.n).map((_, i) => `w${currentWeekData.n}extra${i}`)] : [];
   const currentWeekDone = currentWeekKeys.filter((k) => progress[k]).length;
   const overallPct = totalSteps ? Math.round((doneCount / totalSteps) * 100) : 0;
+  const planComplete = totalSteps > 0 && doneCount >= totalSteps;
   const weekPct = currentWeekKeys.length ? Math.round((currentWeekDone / currentWeekKeys.length) * 100) : 0;
   const [wk, setWk] = useState(currentWeek);
   const [expandedDays, setExpandedDays] = useState({});
@@ -6623,6 +6625,27 @@ function ProgramPage({ profile, plan, progress, saveProgress, answers, journalCo
             )}
           </div>
         </>
+      )}
+
+      {plan && planComplete && (
+        <section aria-labelledby="completed-plan-heading" style={{ margin: "18px 0 16px", padding: 14, background: "#f4fbf5", border: `1px solid ${T.line}`, borderRadius: 17 }}>
+          <div id="completed-plan-heading" style={{ fontWeight: 800, fontSize: 14 }}>You’ve completed your 8-week plan</div>
+          <p style={{ margin: "5px 0 11px", fontSize: 12.5, color: T.sub, lineHeight: 1.45 }}>Would you like to keep the same answers and structure for another round, or start fresh with new questions?</p>
+          <div style={{ display: "grid", gap: 8 }}>
+            <button type="button" onClick={() => onStartPlan("same")} style={{ width: "100%", minHeight: 44, border: "none", borderRadius: 12, padding: "10px 12px", background: T.green, color: "#fff", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Start another plan with the same structure</button>
+            <button type="button" onClick={() => onStartPlan("scratch")} style={{ width: "100%", minHeight: 44, border: `1px solid ${T.line}`, borderRadius: 12, padding: "10px 12px", background: "#fff", color: T.ink, fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Create a new plan from scratch</button>
+          </div>
+        </section>
+      )}
+
+      {plan && (
+        <section aria-labelledby="reset-plan-heading" style={{ margin: "18px 0 16px", padding: 14, background: "#fffaf7", border: "1px solid #ead8ce", borderRadius: 17 }}>
+          <div id="reset-plan-heading" style={{ fontWeight: 800, fontSize: 14 }}>Want to take a different approach?</div>
+          <p style={{ margin: "5px 0 11px", fontSize: 12.5, color: T.sub, lineHeight: 1.45 }}>Delete this 8-week plan and its progress to design a new one. Your profile, journal, answers, and other account data will stay unchanged.</p>
+          <button type="button" onClick={() => {
+            if (window.confirm("Delete your 8-week plan and all of its progress? Your profile, journal, answers, and other account data will stay unchanged.")) onResetPlan();
+          }} style={{ width: "100%", minHeight: 44, border: "1px solid #b85c4a", borderRadius: 12, padding: "10px 12px", background: "#fff", color: "#8f3f32", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Delete plan and start again</button>
+        </section>
       )}
 
       {coachOpen && (
