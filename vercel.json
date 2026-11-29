@@ -3,6 +3,16 @@
   "installCommand": "npm install",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "destination": "https://app.resiliencehubnsw.com.au/:path*",
+      "permanent": true,
+      "has": [
+        { "type": "host", "value": "rh-pi-green.vercel.app" }
+      ]
+    }
+  ],
   "headers": [
     {
       "source": "/sw.js",
