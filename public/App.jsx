@@ -1335,6 +1335,8 @@ export default function App() {
   };
   const openHubFromPlan = () => {
     histRef.current = [];
+    planOriginRef.current = false;
+    setToolkitInitial(null);
     setPlanSignupLanding(false);
     setScreen("hub");
   };
@@ -1549,7 +1551,7 @@ export default function App() {
               onBack={() => { setJournalUnlocked(false); planOriginRef.current ? returnToPlan() : back(); }} />
           )
         ) : screen === "toolkit" ? (
-          <Toolkit voiceOn={voiceOn} speechLang={speechLang} initial={toolkitInitial} onUseTool={tickToolTask} onOpenJournal={() => { if (planOriginRef.current) openPlanDestination("journal"); else go("journal"); }} onOpenGames={() => go("games")} onBack={planOriginRef.current ? returnToPlan : back} />
+          <Toolkit voiceOn={voiceOn} speechLang={speechLang} initial={toolkitInitial} onUseTool={tickToolTask} onOpenJournal={() => { if (planOriginRef.current) openPlanDestination("journal"); else go("journal"); }} onOpenGames={() => go("games")} onBack={planOriginRef.current ? returnToPlan : back} onHome={openHubFromPlan} />
         ) : screen === "resources" ? (
           <ResourcesPage onOpenSafety={() => openTool("safety")} onOpenMensShed={() => go("mensShed")} onBack={back} />
         ) : screen === "virtualSupport" ? (
@@ -2668,7 +2670,7 @@ function CarlosSpotlight() {
   );
 }
 
-function Toolkit({ voiceOn, speechLang, initial, onUseTool, onOpenJournal, onOpenGames, onBack }) {
+function Toolkit({ voiceOn, speechLang, initial, onUseTool, onOpenJournal, onOpenGames, onBack, onHome }) {
   const [tool, setTool] = useState(initial || null);
   const toolkitWelcome = "Welcome to the Toolkit — a collection of things that can help, whenever you need them. Take your time, look around, pick whatever feels right for you today. No rush at all — whenever you're ready.";
   const spokenToolkitWelcome = spokenIntro("toolkit", toolkitWelcome, speechLang);
@@ -2683,7 +2685,7 @@ function Toolkit({ voiceOn, speechLang, initial, onUseTool, onOpenJournal, onOpe
   if (tool === "breathing") return <BreathingTool onBack={() => setTool(null)} />;
   if (tool === "grounding") return <GroundingTool onBack={() => setTool(null)} />;
   if (tool === "meditation") return <MeditationTool onBack={() => setTool(null)} />;
-  if (tool === "safety") return <SafetyTool onBack={() => setTool(null)} />;
+  if (tool === "safety") return <SafetyTool onBack={onHome || (() => setTool(null))} />;
   if (tool === "selfhelp") return <SelfHelpTool onBack={() => setTool(null)} />;
   if (tool === "affirmations") return <AffirmationsTool voiceOn={voiceOn} onBack={() => setTool(null)} />;
   if (tool === "calm") return <QuickCalm onBack={() => setTool(null)} />;
