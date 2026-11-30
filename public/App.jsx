@@ -2495,7 +2495,7 @@ const TOOLS = [
   { key: "breathing", title: "Breathing", blurb: "A guided breath to settle your body", Icon: Wind, tint: "#d6f0e2", ic: "#2c7d50" },
   { key: "grounding", title: "Grounding", blurb: "The 5-4-3-2-1 senses reset", Icon: Anchor, tint: "#e2eefb", ic: "#3b7fca" },
   { key: "meditation", title: "Meditation", blurb: "Find guided meditations for how you feel", Icon: Youtube, tint: "#fbe1e1", ic: "#cf5147" },
-  { key: "safety", title: "Staying safe", blurb: "Substance safety, overdose help & support lines", Icon: LifeBuoy, tint: "#e2eefb", ic: "#3b7fca" },
+  { key: "safety", title: "Overdose Safety & Recovery Support", blurb: "Substance safety, overdose help & support lines", Icon: LifeBuoy, tint: "#e2eefb", ic: "#3b7fca" },
   { key: "selfhelp", title: "Self-help videos", blurb: "Talks and motivation from inspiring speakers", Icon: Flame, tint: "#fde7cf", ic: "#d0904e" },
   { key: "affirmations", title: "Words for right now", blurb: "Gentle reminders to steady you", Icon: Heart, tint: "#f8e3d6", ic: "#d08a5e" },
   { key: "calm", title: "Quick calm", blurb: "Small things to try when it's too much", Icon: Sparkles, tint: "#fbf1d6", ic: "#c9a227" },
@@ -3121,7 +3121,7 @@ function SafetyTool({ onBack }) {
   return (
     <>
       <Brand right={<BackBtn onBack={onBack} label="Toolkit" />} />
-      <SectionTitle>Staying safe</SectionTitle>
+      <SectionTitle>Overdose Safety &amp; Recovery Support</SectionTitle>
       <p style={{ fontSize: 13.5, color: T.sub, margin: "0 2px 14px", lineHeight: 1.5 }}>
         No judgement here. If you or someone you know uses substances, these are the things that genuinely
         keep people safe and alive — and the people you can call any time.
