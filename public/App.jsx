@@ -3122,7 +3122,7 @@ function SafetyTool({ onBack }) {
   ];
   return (
     <>
-      <Brand right={<BackBtn onBack={onBack} label="Toolkit" />} />
+      <Brand right={<BackBtn onBack={onBack} label="Home" />} />
       <SectionTitle>Overdose Safety &amp; Recovery Support</SectionTitle>
       <p style={{ fontSize: 13.5, color: T.sub, margin: "0 2px 14px", lineHeight: 1.5 }}>
         No judgement here. If you or someone you know uses substances, these are the things that genuinely
