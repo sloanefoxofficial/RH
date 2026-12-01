@@ -9355,7 +9355,9 @@ function ProgramIntake({ session, profile, onBack, onReturnToProgram }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  useEffect(() => { try { localStorage.setItem(draftKey, JSON.stringify(form)); } catch {} }, [draftKey, form]);
+  const clearedForm = { ...blank, full_name: "", email: "" };
+  const hasFormDetails = Object.values(form).some((value) => Array.isArray(value) ? value.length > 0 : typeof value === "boolean" ? value : String(value || "").trim().length > 0);
+  useEffect(() => { try { if (hasFormDetails) localStorage.setItem(draftKey, JSON.stringify(form)); else localStorage.removeItem(draftKey); } catch {} }, [draftKey, form, hasFormDetails]);
   useEffect(() => {
     if (!supabase || !session?.user?.id) return;
     supabase.from("program_intakes").select("data,status,consent_name,signature,signed_date").eq("id", session.user.id).maybeSingle().then(({ data }) => {
@@ -9367,6 +9369,7 @@ function ProgramIntake({ session, profile, onBack, onReturnToProgram }) {
   const choice = (label, key, values) => <div style={{ marginBottom: 13 }}><div style={{ fontSize: 12.5, fontWeight: 800, marginBottom: 7 }}>{label}</div><div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>{values.map((value) => <button type="button" key={value} onClick={() => update(key, form[key] === value ? "" : value)} style={{ border: `1px solid ${form[key] === value ? T.green : T.line}`, background: form[key] === value ? "#e7f5eb" : "#fff", color: form[key] === value ? T.greenDk : T.ink, borderRadius: 999, padding: "8px 10px", fontSize: 12, cursor: "pointer", fontWeight: form[key] === value ? 800 : 500 }}>{form[key] === value ? "✓ " : ""}{value}</button>)}</div></div>;
   const multiChoice = (label, key, values) => <div style={{ marginBottom: 13 }}><div style={{ fontSize: 12.5, fontWeight: 800, marginBottom: 7 }}>{label} <span style={{ color: T.sub, fontWeight: 500 }}>(choose any)</span></div><div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>{values.map((value) => { const selected = Array.isArray(form[key]) && form[key].includes(value); return <button type="button" key={value} onClick={() => update(key, selected ? form[key].filter((item) => item !== value) : [...(form[key] || []), value])} style={{ border: `1px solid ${selected ? T.green : T.line}`, background: selected ? "#e7f5eb" : "#fff", color: selected ? T.greenDk : T.ink, borderRadius: 999, padding: "8px 10px", fontSize: 12, cursor: "pointer", fontWeight: selected ? 800 : 500 }}>{selected ? "✓ " : ""}{value}</button>; })}</div></div>;
   const section = (title, children) => <section style={{ background: T.card, borderRadius: 20, padding: 16, boxShadow: T.soft, marginTop: 13 }}><h2 style={{ margin: "0 0 13px", color: T.greenDk, fontSize: 17 }}>{title}</h2>{children}</section>;
+  const clearFormState = () => { setForm(clearedForm); setAgreement(false); setConsent(false); try { localStorage.removeItem(draftKey); } catch {} };
   const save = async (submit = false) => {
     setStatus("");
     if (submit && (!form.full_name.trim() || !form.date_of_birth || !form.phone.trim() || !agreement || !consent || !form.signature.trim())) { setStatus("Please complete your name, date of birth, phone, program agreement, privacy consent, and typed signature before submitting."); return; }
@@ -9377,13 +9380,13 @@ function ProgramIntake({ session, profile, onBack, onReturnToProgram }) {
       const { error } = await supabase.from("program_intakes").upsert(payload);
       if (error) throw error;
       if (submit) {
-        try { localStorage.removeItem(draftKey); } catch {}
+        clearFormState();
         setSubmitted(true);
         fetch("/api/push", {
           method: "POST", headers: await pushHeaders(), keepalive: true,
           body: JSON.stringify({ toAdmins: true, title: "New intake form submitted", body: "A client has submitted a new program intake form for review.", target: "adminIntakes", url: "/?open=adminIntakes" }),
         }).catch(() => {});
-      } else setStatus("Draft saved. You can come back and finish it later.");
+      } else { clearFormState(); setStatus("Draft saved. The form has been cleared; you can come back and load the saved draft later."); }
     } catch (error) { setStatus(error.message || "We couldn't save your intake form just now."); }
     finally { setBusy(false); }
   };
@@ -9419,6 +9422,7 @@ function ProgramIntake({ session, profile, onBack, onReturnToProgram }) {
         </div>
       </div>
     </div>
+    <button type="button" disabled={busy || !hasFormDetails} onClick={() => { if (!window.confirm("Clear all details from this intake form? This cannot be undone on this device.")) return; clearFormState(); setStatus("The intake form has been cleared."); }} style={{ width: "100%", border: "1px solid #efcccc", background: "#fff7f7", color: "#a4453c", borderRadius: 15, padding: "12px 14px", fontSize: 13, fontWeight: 800, cursor: busy || !hasFormDetails ? "default" : "pointer", opacity: busy || !hasFormDetails ? 0.55 : 1, marginBottom: 30 }}>Clear form</button>
   </>;
 }
 
