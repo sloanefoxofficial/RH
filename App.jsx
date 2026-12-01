@@ -1956,7 +1956,7 @@ export default function App() {
         ) : screen === "admin" ? (
           <Admin isAdmin={isAdmin} guidePrompts={guidePrompts} onSaveGuidePrompt={saveGuidePrompt} onBack={back} />
         ) : screen === "profile" ? (
-          <Profile session={session} profile={profile} answers={answers} saveProfile={saveProfile} saveAnswers={saveAnswers} persistCampfireAccess={persistCampfireAccess} onRequestCampfireChange={requestCampfireChange} uiLanguage={uiLanguage} onChangeUiLanguage={saveUiLanguage} onReset={resetAll} onOpenMemory={() => go("memory")} onBack={back} />
+          <Profile session={session} profile={profile} answers={answers} saveProfile={saveProfile} saveAnswers={saveAnswers} persistCampfireAccess={persistCampfireAccess} onRequestCampfireChange={requestCampfireChange} uiLanguage={uiLanguage} onChangeUiLanguage={saveUiLanguage} onReset={resetAll} onBack={back} />
         ) : screen === "notifications" ? (
           <Notifications session={session} onBack={back} />
         ) : screen === "coordinator" ? (
@@ -1982,7 +1982,7 @@ export default function App() {
               <Settings textScale={textScale} reduceMotion={reduceMotion} responseSpeed={responseSpeed} speechLang={speechLang} uiLanguage={uiLanguage} onChangeUiLanguage={saveUiLanguage} autoIntroVoice={autoIntroVoiceOn} autoReplyVoice={autoReplyVoiceOn} activityTrackingOn={activityTrackingOn}
               journalPinSet={journalPinSet} journalPinQuestion={journalPinQuestion} journalPinHash={journalPinHash} journalPinAnswerHash={journalPinAnswerHash} onSetJournalPin={setJournalPin} onClearJournalPin={clearJournalPin} deviceUnlockEnabled={deviceUnlockEnabled} onSetDeviceUnlock={setDeviceUnlockPreference}
             installPromptAvailable={Boolean(installPromptEvent)} isStandalone={isStandalone} onPromptInstall={promptAppInstall}
-            session={session} authEnabled={showAuth} onSave={saveSettings} onRestoreDefaults={restoreDefaultSettings} onExportVaultRecovery={exportVaultRecoveryPackage} onBack={back}
+            session={session} authEnabled={showAuth} onSave={saveSettings} onRestoreDefaults={restoreDefaultSettings} onExportVaultRecovery={exportVaultRecoveryPackage} onBack={back} onOpenMemory={() => go("memory")}
              onOpenBugReport={() => go("bugReport")} onOpenFeedback={() => go("userFeedback")} />
         ) : screen === "bugReport" ? (
           <BugReport session={session} userPublicKey={userPublicKey} onBack={back} />
@@ -4947,7 +4947,7 @@ function resizeImage(file, max, cb) {
   } catch {}
 }
 
-function Profile({ session, profile, answers, saveProfile, saveAnswers, persistCampfireAccess, onRequestCampfireChange, uiLanguage = DEFAULT_UI_LANGUAGE, onChangeUiLanguage, onReset, onOpenMemory, onBack }) {
+function Profile({ session, profile, answers, saveProfile, saveAnswers, persistCampfireAccess, onRequestCampfireChange, uiLanguage = DEFAULT_UI_LANGUAGE, onChangeUiLanguage, onReset, onBack }) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [p, setP] = useState({ preferred_name: "", pronouns: "", bio: "", contact_private: "", avatar: "" });
   const [status, setStatus] = useState("");
@@ -5138,19 +5138,6 @@ function Profile({ session, profile, answers, saveProfile, saveAnswers, persistC
         </div>
         {pwStatus && <div style={{ fontSize: 13, color: pwStatus.startsWith("Password updated") ? T.greenDk : "#c0392b", marginTop: 10, textAlign: "center", lineHeight: 1.4 }}>{pwStatus}</div>}
       </div>
-
-      <SectionTitle tone="light">What the guides remember</SectionTitle>
-      <button onClick={onOpenMemory} style={{ width: "100%", background: T.card, borderRadius: 20, padding: 16,
-        boxShadow: T.soft, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, textAlign: "left" }}>
-        <div style={{ width: 44, height: 44, borderRadius: 14, background: "#eef1fb", display: "grid", placeItems: "center" }}>
-          <Sparkles size={20} color="#5b6dd0" />
-        </div>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 700 }}>Guide memory</div>
-          <div style={{ fontSize: 13, color: T.sub }}>See, edit, or clear what the guides remember — or switch it off</div>
-        </div>
-        <ChevronRight size={20} color={T.sub} />
-      </button>
 
       <SectionTitle tone="light">Start over</SectionTitle>
       <div style={{ background: T.card, borderRadius: 20, padding: 18, boxShadow: T.soft }}>
@@ -5834,7 +5821,7 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
 }
 
 /* ---------- accessibility settings ---------- */
-function Settings({ textScale, reduceMotion, responseSpeed, speechLang, uiLanguage = DEFAULT_UI_LANGUAGE, onChangeUiLanguage, autoIntroVoice, autoReplyVoice, activityTrackingOn = true, journalPinSet, journalPinQuestion = "", journalPinHash = null, journalPinAnswerHash = null, onSetJournalPin, onClearJournalPin, deviceUnlockEnabled = false, onSetDeviceUnlock, installPromptAvailable, isStandalone, onPromptInstall, session, authEnabled, onSave, onRestoreDefaults, onExportVaultRecovery, onBack, onOpenBugReport, onOpenFeedback }) {
+function Settings({ textScale, reduceMotion, responseSpeed, speechLang, uiLanguage = DEFAULT_UI_LANGUAGE, onChangeUiLanguage, autoIntroVoice, autoReplyVoice, activityTrackingOn = true, journalPinSet, journalPinQuestion = "", journalPinHash = null, journalPinAnswerHash = null, onSetJournalPin, onClearJournalPin, deviceUnlockEnabled = false, onSetDeviceUnlock, installPromptAvailable, isStandalone, onPromptInstall, session, authEnabled, onSave, onRestoreDefaults, onExportVaultRecovery, onBack, onOpenMemory, onOpenBugReport, onOpenFeedback }) {
   const [pushState, setPushState] = useState("checking"); // "checking" | "on" | "off" | "denied" | "unsupported" | "error"
   const [pushDetail, setPushDetail] = useState("");
   const [pushBusy, setPushBusy] = useState(false);
@@ -6082,6 +6069,11 @@ function Settings({ textScale, reduceMotion, responseSpeed, speechLang, uiLangua
       )}
 
       <div style={{ fontSize: 15, color: "#7055a8", fontWeight: 900, letterSpacing: 0.7, textTransform: "uppercase", margin: "22px 2px 10px" }}>Privacy</div>
+      <button type="button" onClick={onOpenMemory} style={{ width: "100%", background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, textAlign: "left", marginBottom: 14 }}>
+        <div style={{ width: 40, height: 40, borderRadius: 12, background: "#eef1fb", display: "grid", placeItems: "center", flexShrink: 0 }}><Sparkles size={18} color="#5b6dd0" /></div>
+        <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>Guide memory</div><div style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.4 }}>Review notes, sharing permissions, and the global guide-sharing setting.</div></div>
+        <ChevronRight size={20} color={T.sub} />
+      </button>
       <div style={{ background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, marginTop: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
           <div style={{ width: 40, height: 40, borderRadius: 12, background: "#eee9f8", display: "grid", placeItems: "center", flexShrink: 0 }}>
