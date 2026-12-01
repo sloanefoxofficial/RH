@@ -1248,18 +1248,22 @@ export default function App() {
   memoriesRef.current = memories;
   const memoryOnRef = useRef(memoryOn);
   memoryOnRef.current = memoryOn;
+  const memorySaveQueueRef = useRef(Promise.resolve());
 
   // Persist the person's "about me" notes (and on/off setting) to their account.
+  // Writes are serialized so a fast sequence of edits cannot let an older
+  // request finish last and overwrite the newest note.
   const saveMemories = useCallback((list, on) => {
     const clean = normalizeGuideMemoryState(list || memoriesRef.current);
     setMemories(clean); memoriesRef.current = clean;
     if (typeof on === "boolean") { setMemoryOn(on); memoryOnRef.current = on; }
-    void persistSensitiveCache("rh_memories", clean); sset("rh_memory_on", memoryOnRef.current);
-    if (authEnabled && supabase && sessionRef.current) {
-      // New authenticated accounts do not have a legacy vault key. Keep their
-      // versioned memory object in the guide_memory row as ordinary JSON;
-      // legacy vault users continue to store the encrypted payload.
-      void (async () => {
+    const write = async () => {
+      await persistSensitiveCache("rh_memories", clean);
+      await sset("rh_memory_on", memoryOnRef.current);
+      if (authEnabled && supabase && sessionRef.current) {
+        // New authenticated accounts do not have a legacy vault key. Keep their
+        // versioned memory object in the guide_memory row as ordinary JSON;
+        // legacy vault users continue to store the encrypted payload.
         const storedMemories = vaultKeyRef.current
           ? await encryptJson(clean, vaultKeyRef.current, "guide_memory.memories")
           : clean;
@@ -1268,8 +1272,11 @@ export default function App() {
           updated_at: new Date().toISOString(),
         });
         if (error) throw error;
-      })().catch(() => {});
-    }
+      }
+    };
+    const pending = memorySaveQueueRef.current.catch(() => {}).then(write);
+    memorySaveQueueRef.current = pending.catch(() => {});
+    return memorySaveQueueRef.current;
   }, [persistSensitiveCache]);
 
   // After a conversation, quietly refresh memory in the background (best-effort,
@@ -5697,14 +5704,16 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
     dataRef.current = clean;
     setData(clean);
   }, [memories]);
-  const commit = (next, enabled = on) => { const clean = normalizeGuideMemoryState(next); dataRef.current = clean; setData(clean); onSave(clean, enabled); };
+  const commit = (next, enabled = on) => { const clean = normalizeGuideMemoryState(next); dataRef.current = clean; setData(clean); return onSave(clean, enabled); };
   const flash = (message) => { setStatus(message); setTimeout(() => setStatus(""), 1800); };
   const notesFor = (slug) => Array.isArray(data.privateByGuide?.[slug]) ? data.privateByGuide[slug] : [];
   const setPrivateNotes = (slug, notes) => commit({ ...dataRef.current, privateByGuide: { ...dataRef.current.privateByGuide, [slug]: notes } });
-  const addItem = () => {
+  const addItem = async () => {
     const value = newItem.trim(); if (!value) return;
     const currentNotes = Array.isArray(dataRef.current.privateByGuide?.[selectedGuide]) ? dataRef.current.privateByGuide[selectedGuide] : [];
-    setPrivateNotes(selectedGuide, [...currentNotes, value]); setNewItem(""); flash(`Saved privately for ${guideMemoryLabel(selectedGuide)}.`);
+    setNewItem(""); setStatus("Saving…");
+    try { await setPrivateNotes(selectedGuide, [...currentNotes, value]); flash(`Saved privately for ${guideMemoryLabel(selectedGuide)}.`); }
+    catch { setStatus("Couldn't save — please try again."); }
   };
   const editItem = (slug, index, value) => setData((current) => {
     const currentNotes = Array.isArray(current.privateByGuide?.[slug]) ? current.privateByGuide[slug] : [];
@@ -5716,7 +5725,7 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
     const currentNotes = Array.isArray(dataRef.current.privateByGuide?.[slug]) ? dataRef.current.privateByGuide[slug] : [];
     setPrivateNotes(slug, currentNotes.filter((_, i) => i !== index));
   };
-  const save = () => { const clean = normalizeGuideMemoryState(dataRef.current); dataRef.current = clean; setData(clean); onSave(clean, on); flash("Saved."); };
+  const save = async () => { const clean = normalizeGuideMemoryState(dataRef.current); dataRef.current = clean; setData(clean); setStatus("Saving…"); try { await onSave(clean, on); flash("Saved."); } catch { setStatus("Couldn't save — please try again."); } };
   const toggleOn = (value) => { setOn(value); onSave(data, value); };
   const shareOnce = (source, index) => {
     const target = shareTargets[`${source}:${index}`]; if (!target) return;
@@ -5762,7 +5771,7 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
 
         {data.legacyReview.length > 0 && <div style={{ background: "#fff8e8", border: "1px solid #ead7a4", borderRadius: 16, padding: 14, marginBottom: 14 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Older notes need your choice</div><p style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.5, margin: "5px 0 10px" }}>These notes were created before guide privacy was separated. They are not being shown to any guide until you choose where they belong.</p>{data.legacyReview.map((item, index) => <div key={index} style={{ background: "#fff", borderRadius: 12, padding: 10, marginTop: 8 }}><div style={{ fontSize: 13, lineHeight: 1.4 }}>{item}</div><div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 8 }}><button type="button" onClick={() => commit({ ...data, legacyReview: data.legacyReview.filter((_, i) => i !== index), privateByGuide: { ...data.privateByGuide, [selectedGuide]: [...notesFor(selectedGuide), item] } })} style={{ ...smallButtonStyle, color: T.greenDk }}>Keep private with {guideMemoryLabel(selectedGuide)}</button><button type="button" onClick={() => commit({ ...data, legacyReview: data.legacyReview.filter((_, i) => i !== index), shared: [...data.shared, { id: `legacy-${Date.now()}-${index}`, source: "legacy", target: "all", text: item, mode: "ongoing" }] })} style={smallButtonStyle}>Share with all guides</button></div></div>)}</div>}
 
-        {GUIDE_MEMORY_SLUGS.map((slug) => <div key={slug} style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 800, fontSize: 14, marginBottom: 8 }}>{guideMemoryLabel(slug)} · private notes</div>{notesFor(slug).length === 0 ? <div style={{ color: T.sub, fontSize: 13 }}>No private notes yet.</div> : notesFor(slug).map((item, index) => { const key = `${slug}:${index}`; const target = shareTargets[key] || ""; const ongoing = data.permissions.some((p) => p.source === slug && p.target === target && p.enabled !== false); return <div key={index} style={{ borderTop: `1px solid ${T.line}`, paddingTop: 9, marginTop: 9 }}><div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><textarea value={item} onChange={(e) => editItem(slug, index, e.target.value)} rows={2} aria-label={`${guideMemoryLabel(slug)} private note ${index + 1}`} style={{ flex: 1, resize: "vertical", border: "none", outline: "none", fontSize: 13.5, color: T.ink, background: "transparent", fontFamily: "inherit", lineHeight: 1.4 }} /><button onClick={() => removeItem(slug, index)} aria-label={`Remove ${guideMemoryLabel(slug)} note`} style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", padding: 6 }}><X size={16} /></button></div><div style={{ background: "#eef7ef", border: "1px solid #cde5d1", borderRadius: 10, padding: "8px 10px", marginTop: 7, color: T.greenDk, fontSize: 12, lineHeight: 1.45 }}><strong>Choose how to share:</strong> <strong>Share once</strong> gives the selected guide one use of this note. <strong>Allow ongoing</strong> lets them use relevant notes until you revoke permission.</div><div style={{ display: "flex", gap: 7, alignItems: "center", flexWrap: "wrap", marginTop: 7 }}><select value={target} onChange={(e) => setShareTargets((current) => ({ ...current, [key]: e.target.value }))} aria-label={`Choose who can receive ${guideMemoryLabel(slug)} note`} style={{ ...inputStyle, flex: 1, minWidth: 130, padding: "7px 9px", fontSize: 12 }}><option value="">Choose a guide…</option><option value="all">All guides</option>{GUIDE_MEMORY_SLUGS.filter((other) => other !== slug).map((other) => <option key={other} value={other}>{guideMemoryLabel(other)}</option>)}</select><button type="button" disabled={!target} onClick={() => shareOnce(slug, index)} aria-label={`Share ${guideMemoryLabel(slug)} note once for one use`} title="One use only" style={{ ...smallButtonStyle, color: "#315f9a", borderColor: "#b9cde7" }}>Share once · one use</button><button type="button" disabled={!target || target === "all"} onClick={() => togglePermission(slug, target)} aria-label={ongoing ? `Revoke ongoing access to ${guideMemoryLabel(slug)} note` : `Allow ongoing access to ${guideMemoryLabel(slug)} note`} title="Until revoked" style={{ ...smallButtonStyle, color: ongoing ? "#c0392b" : T.greenDk, borderColor: ongoing ? "#e7b6b6" : "#b9d8c1" }}>{ongoing ? "Revoke ongoing" : "Allow ongoing · until revoked"}</button></div></div>})}</div>)}
+        {GUIDE_MEMORY_SLUGS.map((slug) => <div key={slug} style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 800, fontSize: 14, marginBottom: 8 }}>{guideMemoryLabel(slug)} · private notes</div>{notesFor(slug).length === 0 ? <div style={{ color: T.sub, fontSize: 13 }}>No private notes yet.</div> : notesFor(slug).map((item, index) => { const key = `${slug}:${index}`; const target = shareTargets[key] || ""; const ongoing = data.permissions.some((p) => p.source === slug && p.target === target && p.enabled !== false); return <div key={index} style={{ borderTop: `1px solid ${T.line}`, paddingTop: 9, marginTop: 9 }}><div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><textarea value={item} onChange={(e) => editItem(slug, index, e.target.value)} rows={2} aria-label={`${guideMemoryLabel(slug)} private note ${index + 1}`} style={{ flex: 1, resize: "vertical", border: "none", outline: "none", fontSize: 13.5, color: T.ink, background: "transparent", fontFamily: "inherit", lineHeight: 1.4 }} /><button onClick={() => removeItem(slug, index)} aria-label={`Remove ${guideMemoryLabel(slug)} note`} style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", padding: 6 }}><X size={16} /></button></div><div style={{ background: "#eef7ef", border: "1px solid #cde5d1", borderRadius: 10, padding: "8px 10px", marginTop: 7, color: T.greenDk, fontSize: 12, lineHeight: 1.45 }}><strong>Choose how to share:</strong> <strong>Share once</strong> gives the selected guide one use of this note. <strong>Allow ongoing</strong> lets them use relevant notes until you revoke permission.</div><div style={{ display: "flex", gap: 7, alignItems: "center", flexWrap: "wrap", marginTop: 7 }}><select value={target} onChange={(e) => setShareTargets((current) => ({ ...current, [key]: e.target.value }))} aria-label={`Choose who can receive ${guideMemoryLabel(slug)} note`} style={{ ...inputStyle, flex: 1, minWidth: 130, padding: "7px 9px", fontSize: 12 }}><option value="">Choose a guide…</option><option value="all">All guides</option>{GUIDE_MEMORY_SLUGS.filter((other) => other !== slug).map((other) => <option key={other} value={other}>{guideMemoryLabel(other)}</option>)}</select><button type="button" disabled={!target} onClick={() => shareOnce(slug, index)} aria-label={`Share ${guideMemoryLabel(slug)} note once for one use`} title="One use only" style={{ ...smallButtonStyle, color: "#315f9a", borderColor: "#b9cde7" }}>Share once · one use</button><button type="button" disabled={!target || target === "all"} onClick={() => togglePermission(slug, target)} aria-label={ongoing ? `Revoke ongoing access to ${guideMemoryLabel(slug)} note` : `Allow ongoing access to ${guideMemoryLabel(slug)} note`} aria-pressed={ongoing} title={ongoing ? "Ongoing access is on — tap to revoke" : "Until revoked"} style={{ ...smallButtonStyle, background: ongoing ? T.green : "#fff", color: ongoing ? "#fff" : T.greenDk, borderColor: ongoing ? T.green : "#b9d8c1", boxShadow: ongoing ? `0 0 0 2px ${T.green}33` : "none" }}>{ongoing ? "✓ Ongoing access ON · revoke" : "Allow ongoing · until revoked"}</button></div></div>})}</div>)}
 
         {data.shared.length > 0 && <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Shared notes</div>{data.shared.map((item) => <div key={item.id} style={{ display: "flex", gap: 8, alignItems: "center", borderTop: `1px solid ${T.line}`, padding: "9px 0 0", marginTop: 9 }}><div style={{ flex: 1, fontSize: 13, lineHeight: 1.4 }}>{item.text}<div style={{ color: T.sub, fontSize: 11.5, marginTop: 3 }}>{item.mode === "once" ? "One-time share" : "Shared until removed"} · {item.target === "all" ? "All guides" : guideMemoryLabel(item.target)}</div></div><button type="button" onClick={() => revokeShared(item.id)} style={smallButtonStyle}>Remove</button></div>)}</div>}
         {data.permissions.length > 0 && <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Ongoing permissions</div>{data.permissions.filter((p) => p.enabled !== false).map((p) => <div key={`${p.source}-${p.target}`} style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", borderTop: `1px solid ${T.line}`, paddingTop: 9, marginTop: 9, fontSize: 13 }}> <span>{guideMemoryLabel(p.target)} may use relevant notes from {guideMemoryLabel(p.source)}</span><button type="button" onClick={() => togglePermission(p.source, p.target)} style={smallButtonStyle}>Revoke</button></div>)}</div>}
