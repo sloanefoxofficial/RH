@@ -3457,7 +3457,7 @@ function Login({ stayLoggedIn = true, onStayLoggedInChange }) {
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 13.5, color: T.ink }}><LifeBuoy size={17} color={T.greenDk} /> Having trouble signing in?</div>
             <div style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.45, margin: "5px 0 9px" }}>Please contact us straight away. Never send your password, Journal PIN, or recovery answer.</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <a href="mailto:resiliencehubnsw@gmail.com?subject=Help%20signing%20in%20to%20The%20Resilience%20Hub" style={{ flex: "1 1 150px", textAlign: "center", textDecoration: "none", borderRadius: 999, padding: "9px 11px", background: "#eaf5ef", color: T.greenDk, fontWeight: 800, fontSize: 12.5 }}>Email us</a>
+              <a href="mailto:juan@resiliencehubnsw.com.au?subject=Help%20signing%20in%20to%20The%20Resilience%20Hub" style={{ flex: "1 1 150px", textAlign: "center", textDecoration: "none", borderRadius: 999, padding: "9px 11px", background: "#eaf5ef", color: T.greenDk, fontWeight: 800, fontSize: 12.5 }}>Email us</a>
             </div>
           </div>
         </div>
