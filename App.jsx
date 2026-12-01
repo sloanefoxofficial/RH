@@ -1792,7 +1792,7 @@ export default function App() {
       <StyleTag />
       {reduceMotion && <style>{`*{animation:none!important;transition:none!important}`}</style>}
       <HubMenuContext.Provider value={menuContext}>
-      <div style={{ maxWidth: 460, margin: "0 auto", padding: `0 16px ${screen === "chat" && activeChar === "lila" ? 180 : 132}px`, position: "relative", zIndex: 1, zoom: textScale }}>
+      <div style={{ maxWidth: 460, margin: "0 auto", padding: `0 16px ${screen === "chat" ? 180 : 132}px`, position: "relative", zIndex: 1, zoom: textScale }}>
         {authEnabled && !authChecked ? (
           <div style={{ paddingTop: 120, textAlign: "center", color: T.sub }}>Loading…</div>
         ) : screen === "teamProfile" ? (
@@ -2214,10 +2214,10 @@ function StyleTag() {
       .rh-guide-chat-send{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(145deg,#2e8578,#4d9f68);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;box-shadow:0 6px 14px rgba(46,133,120,.24)}
       .rh-guide-chat-send:disabled{opacity:.42;cursor:default;box-shadow:none}
       @media (max-width:560px){.rh-guide-chat{padding-left:0;padding-right:0}.rh-guide-chat-header{top:2px;border-radius:18px}.rh-guide-chat-messages{border-radius:22px;padding:14px 8px;min-height:260px}.rh-guide-chat-bubble{max-width:88%;font-size:15px}.rh-guide-chat-support{margin-top:48px!important;width:100%}.rh-guide-chat-composer{margin-top:64px;width:100%;border-radius:22px}.rh-guide-chat-tool{width:40px;height:40px}.rh-guide-chat-send{width:42px;height:42px}}
-      .rh-guide-chat-lila{max-width:520px;padding-bottom:0;background:#f4f3e9;border-radius:24px;overflow:hidden}
-      .rh-guide-chat-lila .rh-guide-chat-header{top:0;border-radius:0;border-left:0;border-right:0;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(10,50,35,.08)}
-      .rh-guide-chat-lila .rh-guide-chat-avatar{width:44px;height:44px;border-radius:50%;border:2px solid #fdeeda;box-shadow:none}
-      .rh-guide-chat-lila .rh-guide-chat-messages{background:#f4f3e9;border:0;border-radius:0;padding:18px 16px 120px;gap:14px;min-height:420px}
+      .rh-guide-chat-redesign{max-width:520px;padding-bottom:0;background:#f4f3e9;border-radius:24px;overflow:hidden}
+      .rh-guide-chat-redesign .rh-guide-chat-header{top:0;border-radius:0;border-left:0;border-right:0;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(10,50,35,.08)}
+      .rh-guide-chat-redesign .rh-guide-chat-avatar{width:44px;height:44px;border-radius:50%;border:2px solid #fdeeda;box-shadow:none}
+      .rh-guide-chat-redesign .rh-guide-chat-messages{background:#f4f3e9;border:0;border-radius:0;padding:18px 16px 120px;gap:14px;min-height:420px}
       .rh-lila-intro{display:flex;flex-direction:column;gap:9px}
       .rh-lila-message-row{display:flex;align-items:flex-end;gap:9px;max-width:100%}
       .rh-lila-history-row{display:flex;align-items:flex-start;gap:8px;max-width:100%}
@@ -2229,13 +2229,13 @@ function StyleTag() {
       .rh-lila-privacy svg{width:15px;height:15px;flex:0 0 auto;margin-top:2px}
       .rh-lila-chips{display:flex;flex-wrap:wrap;gap:8px;padding-left:43px}
       .rh-lila-chips button{border:1.5px solid #cfe0d2;background:#fff;color:#17352a;font-weight:700;font-size:13px;padding:9px 13px;border-radius:999px;box-shadow:0 2px 6px rgba(10,50,35,.07)}
-      .rh-guide-chat-lila .rh-guide-chat-bubble{font-size:15px;line-height:1.5;box-shadow:0 2px 8px rgba(10,50,35,.06)}
-      .rh-guide-chat-lila .rh-guide-chat-composer{position:static;left:auto;bottom:auto;transform:none;z-index:auto;width:100%;margin:12px auto 0;padding:8px;border-radius:22px;background:rgba(255,255,255,.96);box-shadow:0 8px 20px rgba(10,50,35,.12)}
-      .rh-guide-chat-lila .rh-lila-fast-reply,.rh-guide-chat-lila .rh-guide-chat-composer-hint{display:none}
-      .rh-guide-chat-lila .rh-guide-chat-send{transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease}
-      .rh-guide-chat-lila .rh-guide-chat-send[aria-label="Tap again to send"]{transform:scale(1.08);box-shadow:0 0 0 5px rgba(46,158,99,.20),0 6px 14px rgba(46,133,120,.32)}
-      .rh-guide-chat-lila .rh-guide-chat-support{display:none}
-      @media (max-width:560px){.rh-guide-chat-lila{border-radius:0}.rh-guide-chat-lila .rh-guide-chat-messages{padding-left:10px;padding-right:10px}.rh-guide-chat-lila .rh-guide-chat-composer{width:100%;border-radius:18px}.rh-lila-privacy{padding-left:43px}}
+      .rh-guide-chat-redesign .rh-guide-chat-bubble{font-size:15px;line-height:1.5;box-shadow:0 2px 8px rgba(10,50,35,.06)}
+      .rh-guide-chat-redesign .rh-guide-chat-composer{position:static;left:auto;bottom:auto;transform:none;z-index:auto;width:100%;margin:12px auto 0;padding:8px;border-radius:22px;background:rgba(255,255,255,.96);box-shadow:0 8px 20px rgba(10,50,35,.12)}
+      .rh-guide-chat-redesign .rh-lila-fast-reply,.rh-guide-chat-redesign .rh-guide-chat-composer-hint{display:none}
+      .rh-guide-chat-redesign .rh-guide-chat-send{transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease}
+      .rh-guide-chat-redesign .rh-guide-chat-send[aria-label="Tap again to send"]{transform:scale(1.08);box-shadow:0 0 0 5px rgba(46,158,99,.20),0 6px 14px rgba(46,133,120,.32)}
+      .rh-guide-chat-redesign .rh-guide-chat-support{display:none}
+      @media (max-width:560px){.rh-guide-chat-redesign{border-radius:0}.rh-guide-chat-redesign .rh-guide-chat-messages{padding-left:10px;padding-right:10px}.rh-guide-chat-redesign .rh-guide-chat-composer{width:100%;border-radius:18px}.rh-lila-privacy{padding-left:43px}}
 
     `}</style>
   );
@@ -8289,6 +8289,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
   const spokenGuideWelcome = speechLang === "en-AU" ? guideWelcome : spokenIntro("chat", guideWelcome, speechLang);
   const [input, setInput] = useState("");
   const lilaMode = char.slug === "lila";
+  const chatLayout = true;
   const [sendArmed, setSendArmed] = useState(false);
   const sendArmedTimerRef = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -8589,12 +8590,12 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
     : ["A family thing is stressing me", "How do I set a boundary?", "I had an argument"];
 
   return (
-    <div className={`rh-guide-chat${lilaMode ? " rh-guide-chat-lila" : ""}`} style={embedded ? {} : { minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      {!embedded && !lilaMode && (
+    <div className={`rh-guide-chat${chatLayout ? " rh-guide-chat-redesign" : ""}`} style={embedded ? {} : { minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      {!embedded && !chatLayout && (
         <Brand right={<BackBtn onBack={onBack} />} />
       )}
       <div className="rh-guide-chat-header">
-        {lilaMode && !embedded && <button onClick={onBack} aria-label="Back" title="Back"
+        {chatLayout && !embedded && <button onClick={onBack} aria-label="Back" title="Back"
           style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${T.line}`, background: "#f7fbf8", color: T.ink, display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0 }}><ArrowLeft size={17} /></button>}
         <div className="rh-guide-chat-avatar" style={{ background: `radial-gradient(120% 100% at 50% 20%, #fff, ${char.tint})`, boxShadow: speaking ? `0 0 0 3px rgba(55,160,101,0.3)` : undefined }}>
           <img src={char.img} alt={char.name} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
@@ -8627,13 +8628,13 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
             {searchMatches.length} found</span>}
         </div>
       )}
-      {!lilaMode && <div className="rh-guide-chat-disclosure">
+      {!chatLayout && <div className="rh-guide-chat-disclosure">
         <Shield size={15} color={T.tealDk} style={{ flexShrink: 0, marginTop: 2 }} />
         <div><strong style={{ color: T.ink }}>Private AI guide chat.</strong> {CONVERSATION_PRIVACY_NOTICE}</div>
       </div>}
       <div ref={scrollRef} className="rh-guide-chat-messages" style={{ flex: 1, overflowY: "auto", display: "flex",
         flexDirection: "column", gap: 10, minHeight: 260 }}>
-        {history.length === 0 && (lilaMode ? (
+        {history.length === 0 && (chatLayout ? (
           <div className="rh-lila-intro">
             <div className="rh-lila-message-row">
               <img className="rh-lila-message-avatar" src={char.img} alt={char.name} />
@@ -8685,7 +8686,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
                   {((m.images && m.images.length > 1) || page.page) && <span style={{ fontSize: 10.5, color: T.sub, marginBottom: 5 }}>Page {page.page || pageIndex + 1}</span>}
                 </div>
               ))}
-              {lilaMode && m.role === "assistant" && <div className="rh-lila-history-row"><img className="rh-lila-message-avatar" src={char.img} alt="" aria-hidden="true" /><div data-rh-no-localize
+              {chatLayout && m.role === "assistant" && <div className="rh-lila-history-row"><img className="rh-lila-message-avatar" src={char.img} alt="" aria-hidden="true" /><div data-rh-no-localize
                 onPointerDown={m.role === "assistant" ? (e) => { tapRef.current = { x: e.clientX, y: e.clientY, t: Date.now(), moved: false }; } : undefined}
                 onPointerMove={m.role === "assistant" ? (e) => { const s = tapRef.current; if (s && Math.abs(e.clientX - s.x) + Math.abs(e.clientY - s.y) > 8) s.moved = true; } : undefined}
                 onPointerUp={m.role === "assistant" ? (e) => {
@@ -8700,7 +8701,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
                 className="rh-guide-chat-bubble"
                 data-role={m.role}
                 style={{ cursor: m.role === "assistant" ? "pointer" : "default" }}>{m.content}</div></div>}
-              {(!lilaMode || m.role !== "assistant") && <div data-rh-no-localize
+              {(!chatLayout || m.role !== "assistant") && <div data-rh-no-localize
                 onPointerDown={m.role === "assistant" ? (e) => { tapRef.current = { x: e.clientX, y: e.clientY, t: Date.now(), moved: false }; } : undefined}
                 onPointerMove={m.role === "assistant" ? (e) => { const s = tapRef.current; if (s && Math.abs(e.clientX - s.x) + Math.abs(e.clientY - s.y) > 8) s.moved = true; } : undefined}
                 onPointerUp={m.role === "assistant" ? (e) => {
@@ -8764,7 +8765,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
         </div>
       )}
 
-      {speaking && !lilaMode && (
+      {speaking && !chatLayout && (
         <button onClick={() => { voiceDebug("Interrupt pressed"); stop(); }} aria-label="Interrupt"
           style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, margin: "10px auto 0",
             background: "#e5484d", color: "#fff", border: "none", borderRadius: 999, padding: "11px 22px",
@@ -8796,7 +8797,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
             }}
             placeholder={pendingImages.length ? "Say something about these pages (optional)…" : `Message ${char.name}…`}
             style={{ resize: "none", fontSize: 15, lineHeight: 1.45, minHeight: 42, maxHeight: "min(260px, calc(100dvh - 300px))", overflowY: "auto", color: T.ink, fontFamily: "inherit" }} />
-          <button className={`rh-guide-chat-tool${lilaMode ? " rh-lila-fast-reply" : ""}`} onClick={() => send(undefined, { forceFast: true })} disabled={(!input.trim() && !pendingImages.length) || busy}
+          <button className={`rh-guide-chat-tool${chatLayout ? " rh-lila-fast-reply" : ""}`} onClick={() => send(undefined, { forceFast: true })} disabled={(!input.trim() && !pendingImages.length) || busy}
             aria-label="Fast Reply — send this message and get a quick, direct answer" title="Fast Reply — quick, direct answer just for this message" style={{ color: T.blueDk }}>
             <Zap size={17} />
           </button>
