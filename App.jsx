@@ -313,7 +313,7 @@ const GUIDE_MEMORY_SLUGS = ["rex", "juan", "carlos", "mick", "lila"];
 const GUIDE_MEMORY_NAMES = { rex: "Rex", juan: "Nicolas", carlos: "Carlos", mick: "Mick", lila: "Lila" };
 
 function emptyGuideMemoryState() {
-  return { version: GUIDE_MEMORY_VERSION, privateByGuide: {}, guideNotesByGuide: {}, shared: [], permissions: [], legacyReview: [] };
+  return { version: GUIDE_MEMORY_VERSION, privateByGuide: {}, guideNotesByGuide: {}, shared: [], permissions: [], shareAll: false, legacyReview: [] };
 }
 
 function normalizeGuideMemoryState(raw) {
@@ -325,6 +325,7 @@ function normalizeGuideMemoryState(raw) {
       guideNotesByGuide: raw.guideNotesByGuide && typeof raw.guideNotesByGuide === "object" ? raw.guideNotesByGuide : {},
       shared: Array.isArray(raw.shared) ? raw.shared : [],
       permissions: Array.isArray(raw.permissions) ? raw.permissions : [],
+      shareAll: raw.shareAll === true,
       legacyReview: Array.isArray(raw.legacyReview) ? raw.legacyReview : [],
     };
   }
@@ -344,9 +345,11 @@ function guideMemoryNotes(state, targetSlug) {
     if (item.mode === "once") return item.remaining !== 0;
     return true;
   }).map((item) => item.text);
-  const ongoingSources = data.permissions
-    .filter((permission) => (permission?.target === targetSlug || permission?.target === "all") && permission.enabled !== false)
-    .map((permission) => permission.source);
+  const ongoingSources = data.shareAll
+    ? GUIDE_MEMORY_SLUGS.filter((source) => source !== targetSlug)
+    : data.permissions
+      .filter((permission) => (permission?.target === targetSlug || permission?.target === "all") && permission.enabled !== false)
+      .map((permission) => permission.source);
   const permitted = ongoingSources.flatMap((source) => [
     ...(Array.isArray(data.privateByGuide?.[source]) ? data.privateByGuide[source] : []),
     ...(Array.isArray(data.guideNotesByGuide?.[source]) ? data.guideNotesByGuide[source] : []),
@@ -5761,12 +5764,16 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
     commit({ ...data, permissions });
     flash(exists ? "Ongoing permission revoked." : `Ongoing sharing allowed for ${guideMemoryLabel(target)}.`);
   };
+  const toggleGlobalSharing = (value) => {
+    commit({ ...dataRef.current, shareAll: value });
+    flash(value ? "All-guide sharing enabled." : "All-guide sharing disabled; individual permissions apply again.");
+  };
   const revokeShared = (id) => commit({ ...data, shared: data.shared.filter((item) => item.id !== id) });
   const clearAll = () => { const empty = emptyGuideMemoryState(); commit(empty); setConfirmClear(false); flash("Cleared."); };
   const activePrivateNotes = notesFor(selectedGuide);
   const activeGuideNotes = guideNotesFor(selectedGuide);
   const selectedGuidePermissions = data.permissions.filter((permission) => permission.source === selectedGuide && permission.enabled !== false);
-  const hasMemories = Boolean(Object.values(data.privateByGuide).some((items) => Array.isArray(items) && items.length) || Object.values(data.guideNotesByGuide || {}).some((items) => Array.isArray(items) && items.length) || data.shared.length || data.permissions.length);
+  const hasMemories = Boolean(Object.values(data.privateByGuide).some((items) => Array.isArray(items) && items.length) || Object.values(data.guideNotesByGuide || {}).some((items) => Array.isArray(items) && items.length) || data.shared.length || data.permissions.length || data.shareAll);
 
   return (
     <>
@@ -5783,6 +5790,13 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
         <button onClick={() => toggleOn(!on)} aria-label="Toggle guide memory" aria-pressed={on} style={{ width: 52, height: 30, borderRadius: 999, border: "none", cursor: "pointer", background: on ? T.green : "#cfc6da", position: "relative", transition: "background .2s" }}><span style={{ position: "absolute", top: 3, left: on ? 25 : 3, width: 24, height: 24, borderRadius: "50%", background: "#fff", transition: "left .2s" }} /></button>
       </div>
       {on && <>
+        <div style={{ background: "linear-gradient(135deg, #f0eafa 0%, #fff 78%)", border: "1px solid #d8cbed", borderRadius: 18, padding: 16, boxShadow: T.soft, marginBottom: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>Allow guides to share memory with each other</div><div style={{ fontSize: 12.5, color: T.sub, marginTop: 3 }}>{data.shareAll ? "On — every guide can use saved memory notes from every other guide" : "Off — each note follows its own sharing permission"}</div></div>
+            <button type="button" onClick={() => toggleGlobalSharing(!data.shareAll)} aria-label="Toggle sharing memory between all guides" aria-pressed={data.shareAll} style={{ width: 52, height: 30, borderRadius: 999, border: "none", cursor: "pointer", background: data.shareAll ? "#7055a8" : "#cfc6da", position: "relative", transition: "background .2s", flexShrink: 0 }}><span style={{ position: "absolute", top: 3, left: data.shareAll ? 25 : 3, width: 24, height: 24, borderRadius: "50%", background: "#fff", transition: "left .2s" }} /></button>
+          </div>
+          <p style={{ color: T.sub, fontSize: 12.5, lineHeight: 1.5, margin: "9px 0 0" }}>When this is on, it overrides individual note permissions while enabled. Turning it off restores those individual settings. This shares saved guide-memory notes only — not full chat histories.</p>
+        </div>
         <div style={{ background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, marginBottom: 14 }}>
           <div style={{ fontWeight: 700, marginBottom: 2 }}>{guideMemoryLabel(selectedGuide)}'s notes</div>
           <div style={{ fontSize: 12, color: T.sub, marginBottom: 10 }}>Private to {guideMemoryLabel(selectedGuide)} unless you choose to share them.</div>
@@ -5805,7 +5819,7 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
         </div>
         <div style={{ background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, marginBottom: 14 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}><div style={{ fontWeight: 700 }}>Sharing permissions</div><Shield size={17} color={T.greenDk} /></div>
-          <p style={{ color: T.sub, fontSize: 12.5, lineHeight: 1.5, margin: "5px 0 10px" }}>These permissions let another guide use relevant notes from {guideMemoryLabel(selectedGuide)} until you revoke access.</p>
+          <p style={{ color: T.sub, fontSize: 12.5, lineHeight: 1.5, margin: "5px 0 10px" }}>{data.shareAll ? "All-guide sharing is currently on, so these individual permissions are overridden until you switch it off." : `These permissions let another guide use relevant notes from ${guideMemoryLabel(selectedGuide)} until you revoke access.`}</p>
           {selectedGuidePermissions.length ? selectedGuidePermissions.map((permission) => <div key={`${permission.source}-${permission.target}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, borderTop: `1px solid ${T.line}`, paddingTop: 9, marginTop: 9, fontSize: 12.5 }}><span>{permission.target === "all" ? "All guides" : guideMemoryLabel(permission.target)} may use these notes</span><button type="button" onClick={() => togglePermission(selectedGuide, permission.target)} style={{ ...smallButtonStyle, padding: "6px 9px" }}>Revoke</button></div>) : <div style={{ color: T.sub, fontSize: 12.5 }}>No ongoing sharing permissions for this guide.</div>}
         </div>
         {data.legacyReview.length > 0 && <div style={{ background: "#fff8e8", border: "1px solid #ead7a4", borderRadius: 16, padding: 14, marginBottom: 14 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Older notes need your choice</div><p style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.5, margin: "5px 0 10px" }}>These notes were created before guide privacy was separated. They are not shown to any guide until you choose where they belong.</p>{data.legacyReview.map((item, index) => <div key={index} style={{ background: "#fff", borderRadius: 12, padding: 10, marginTop: 8 }}><div style={{ fontSize: 13, lineHeight: 1.4 }}>{item}</div><div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 8 }}><button type="button" onClick={() => commit({ ...data, legacyReview: data.legacyReview.filter((_, i) => i !== index), privateByGuide: { ...data.privateByGuide, [selectedGuide]: [...notesFor(selectedGuide), item] } })} style={{ ...smallButtonStyle, color: T.greenDk }}>Keep private with {guideMemoryLabel(selectedGuide)}</button><button type="button" onClick={() => commit({ ...data, legacyReview: data.legacyReview.filter((_, i) => i !== index), shared: [...data.shared, { id: `legacy-${Date.now()}-${index}`, source: "legacy", target: "all", text: item, mode: "ongoing" }] })} style={smallButtonStyle}>Share with all guides</button></div></div>)}</div>}
@@ -6350,7 +6364,7 @@ function PrivacyLink({ style, variant }) {
               Important: no software can honestly promise absolute security. We use multiple protection layers, but please choose carefully what you share. The Hub is not an emergency, medical, or crisis-response service.
             </div>
             {section("What you may choose to put into the Hub", <>Depending on the features you use, this may include your account email and sign-in provider; profile details; intake answers and recovery-plan information; plan and game progress; journal entries and fleeting thoughts; AI-guide conversations and private memory notes; explicitly shared guide-memory notes and sharing permissions; messages to the real Juan or support team; bug reports, feedback, appointment requests, optional screenshots, and app preferences. Optional information can be left blank.</>)}
-            {section("Guide memory and sharing", <>Each guide's long-term notes are private to that guide by default. You can share a specific note once with another guide, or give a particular guide ongoing permission to use relevant notes from another guide. You can revoke ongoing permission, remove shared notes, turn guide memory off, or clear all guide memory at any time under “What the guides remember” in your profile. Older notes created before this separation are quarantined until you choose where they belong; they are not automatically shown to every guide. Chat histories remain stored separately for each guide, and a guide is not given another guide's full conversation.</>)}
+            {section("Guide memory and sharing", <>Each guide's long-term notes are private to that guide by default. You can share a specific note once with another guide, or give a particular guide ongoing permission to use relevant notes from another guide. You can also turn on a global guide-sharing permission under “What the guides remember” so every guide can use saved memory notes from every other guide; while enabled, that global setting overrides individual note permissions, and turning it off restores them. You can revoke ongoing permission, remove shared notes, turn guide memory off, or clear all guide memory at any time. Older notes created before this separation are quarantined until you choose where they belong; they are not automatically shown to any guide. Chat histories remain stored separately for each guide, and a guide is not given another guide's full conversation.</>)}
             {section("How account data is protected", <>The app now uses your authenticated account, Supabase access controls, HTTPS, encrypted database storage, and encrypted backups to protect account data. The former client-side privacy vault is being retired because a browser-data clear or lost device metadata could make encrypted records unrecoverable. We do not use your Journal PIN as an encryption key. Authorised service operations may technically access account data when needed to operate, support, secure, or maintain the service.</>)}
             <div style={{ background: "#fff0ef", border: "1px solid #efc2bd", borderRadius: 15, padding: 13, marginBottom: 14, color: "#7d302b", fontSize: 13.5, lineHeight: 1.5, fontWeight: 700 }}>
               Your Journal PIN is a privacy lock for the Journal, not an account password or encryption key. You choose a recovery question and answer when setting it up. The PIN and recovery answer are stored as one-way hashes. Keep your account login secure and choose a recovery answer that others cannot guess.
