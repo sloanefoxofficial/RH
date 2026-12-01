@@ -3342,8 +3342,8 @@ function NevernPage({ onBack }) {
   return (
     <>
       <Brand right={<BackBtn onBack={onBack} label="Toolkit" />} />
-      <SectionTitle>Nevern | Psychologist</SectionTitle>
-      <p style={{ fontSize: 13.5, color: T.sub, margin: "0 2px 16px", lineHeight: 1.5 }}>
+      <SectionTitle tone="light">Nevern | Psychologist</SectionTitle>
+      <p style={{ fontSize: 13.5, color: "rgba(243,251,247,0.84)", margin: "0 2px 16px", lineHeight: 1.5 }}>
         Calm, practical somatic resources for moments when stress feels close to the surface.
       </p>
       <NevernSpotlightContent />
@@ -3411,7 +3411,7 @@ function CarlosSpotlight() {
                 <Play size={14} color="#ffffff" fill="#ffffff" />
               </div>
               <h3 id={`carlos-video-${video.id}`} style={{ flex: 1, margin: 0, fontSize: 13.5, fontWeight: 700, lineHeight: 1.3 }}>{video.title}</h3>
-              <span style={{ fontSize: 10.5, color: T.sub, fontWeight: 800, letterSpacing: 0.35, textTransform: "uppercase" }}>{index + 1} of {videos.length}</span>
+              <span style={{ fontSize: 10.5, color: "#526b65", fontWeight: 800, letterSpacing: 0.35, textTransform: "uppercase" }}>{index + 1} of {videos.length}</span>
             </div>
             <div style={{ width: "100%", maxWidth: 390, margin: "0 auto", aspectRatio: "9 / 16", background: "#101820", borderRadius: 12, overflow: "hidden" }}>
               <iframe
@@ -3542,8 +3542,8 @@ function BreathingTool({ onBack }) {
   return (
     <>
       <Brand right={<BackBtn onBack={onBack} label="Toolkit" />} />
-      <SectionTitle>Breathing</SectionTitle>
-      <p style={{ fontSize: 13.5, color: T.sub, margin: "0 2px 6px", lineHeight: 1.5 }}>
+      <SectionTitle tone="light">Breathing</SectionTitle>
+      <p style={{ fontSize: 13.5, color: "rgba(243,251,247,0.84)", margin: "0 2px 6px", lineHeight: 1.5 }}>
         Box breathing — in for four, hold for four, out for four, hold for four. Just follow the circle.
       </p>
       <div style={{ display: "grid", placeItems: "center", padding: "18px 0 6px", minHeight: 288 }}>
@@ -3560,7 +3560,7 @@ function BreathingTool({ onBack }) {
           </div>
         </div>
       </div>
-      <div style={{ textAlign: "center", color: T.sub, fontSize: 13, marginBottom: 14 }}>
+      <div style={{ textAlign: "center", color: "rgba(243,251,247,0.78)", fontSize: 13, marginBottom: 14 }}>
         {cycles > 0 ? `${cycles} round${cycles === 1 ? "" : "s"} completed` : "Take it at your own pace"}
       </div>
       <div style={{ display: "flex", gap: 10 }}>
@@ -3591,10 +3591,10 @@ function GroundingTool({ onBack }) {
   return (
     <>
       <Brand right={<BackBtn onBack={onBack} label="Toolkit" />} />
-      <SectionTitle>Grounding · 5-4-3-2-1</SectionTitle>
+      <SectionTitle tone="light">Grounding · 5-4-3-2-1</SectionTitle>
       {!done ? (
         <>
-          <p style={{ fontSize: 13.5, color: T.sub, margin: "0 2px 14px", lineHeight: 1.5 }}>
+          <p style={{ fontSize: 13.5, color: "rgba(243,251,247,0.84)", margin: "0 2px 14px", lineHeight: 1.5 }}>
             When thoughts race, come back to your senses — one step at a time.
           </p>
           <div className="rh-in" key={i} style={{ background: T.card, borderRadius: 22, padding: 24, boxShadow: T.soft,
@@ -3692,8 +3692,8 @@ function MeditationTool({ onBack }) {
   return (
     <>
       <Brand right={<BackBtn onBack={onBack} label="Toolkit" />} />
-      <SectionTitle>Meditation</SectionTitle>
-      <p style={{ fontSize: 13.5, color: T.sub, margin: "0 2px 12px", lineHeight: 1.5 }}>
+      <SectionTitle tone="light">Meditation</SectionTitle>
+      <p style={{ fontSize: 13.5, color: "rgba(243,251,247,0.84)", margin: "0 2px 12px", lineHeight: 1.5 }}>
         Tell me what you're after and I'll find guided meditations for it. Tap one to watch on YouTube.
       </p>
       <textarea value={q} onChange={(e) => setQ(e.target.value)} rows={2}
@@ -3772,7 +3772,7 @@ function SelfHelpTool({ onBack }) {
   return (
     <>
       <Brand right={<BackBtn onBack={onBack} label="Toolkit" />} />
-      <SectionTitle>Self-help videos</SectionTitle>
+      <SectionTitle tone="light">Self-help videos</SectionTitle>
       <div style={{ background: "linear-gradient(135deg, #fff7ea 0%, #fff0d9 52%, #f8e9ff 100%)", borderRadius: 20, padding: 17, margin: "0 0 16px", border: "1px solid rgba(208,138,79,0.14)", boxShadow: "0 8px 20px rgba(152,111,66,0.08)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
           <div style={{ width: 38, height: 38, borderRadius: 13, background: "rgba(255,255,255,0.78)", display: "grid", placeItems: "center" }}><Sparkles size={19} color="#c47d43" /></div>
@@ -3829,7 +3829,7 @@ function SelfHelpTool({ onBack }) {
 
       <div style={{ height: 1, background: T.line, margin: "4px 2px 16px" }} />
       <div style={{ fontWeight: 700, margin: "0 2px 8px" }}>Search for a talk</div>
-      <p style={{ fontSize: 13, color: T.sub, margin: "0 2px 12px", lineHeight: 1.5 }}>
+      <p style={{ fontSize: 13, color: "rgba(243,251,247,0.84)", margin: "0 2px 12px", lineHeight: 1.5 }}>
         Tell me what you're working on — or name a speaker you like — and I'll find talks for it. Tap one to watch on YouTube.
       </p>
       <textarea value={q} onChange={(e) => setQ(e.target.value)} rows={2}
@@ -7933,7 +7933,7 @@ function GuidesPage({ voiceOn, speechLang, onOpenChat, onBack }) {
         })}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "3px 2px 10px" }}>
-        <div style={{ fontSize: 12, color: T.sub, fontWeight: 700 }}>{visible.length} {visible.length === 1 ? "guide" : "guides"} ready to chat</div>
+        <div style={{ fontSize: 12, color: T.ink, fontWeight: 700 }}>{visible.length} {visible.length === 1 ? "guide" : "guides"} ready to chat</div>
         <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11.5, color: T.sub }}><Circle size={8} fill={T.green} color={T.green} /> Available any time</div>
       </div>
       {visible.map(({ char, tag, roleLine, credentials, forWhat, tip, prompts, closing, note, accent }, index) => (
