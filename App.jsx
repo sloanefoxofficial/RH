@@ -1991,7 +1991,7 @@ export default function App() {
         ) : null}
         <AppAttributionCard onOpenProfile={(slug) => go("teamProfile", slug)} />
         <GlobalJumpToTop screen={screen} />
-        <CrisisBar />
+        <CrisisBar chatMode={screen === "chat" && activeChar === "lila"} />
       </div>
       {shareMsg && (
         <div role="status" aria-live="polite" style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 280,
@@ -2214,6 +2214,28 @@ function StyleTag() {
       .rh-guide-chat-send{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(145deg,#2e8578,#4d9f68);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;box-shadow:0 6px 14px rgba(46,133,120,.24)}
       .rh-guide-chat-send:disabled{opacity:.42;cursor:default;box-shadow:none}
       @media (max-width:560px){.rh-guide-chat{padding-left:0;padding-right:0}.rh-guide-chat-header{top:2px;border-radius:18px}.rh-guide-chat-messages{border-radius:22px;padding:14px 8px;min-height:260px}.rh-guide-chat-bubble{max-width:88%;font-size:15px}.rh-guide-chat-support{margin-top:48px!important;width:100%}.rh-guide-chat-composer{margin-top:64px;width:100%;border-radius:22px}.rh-guide-chat-tool{width:40px;height:40px}.rh-guide-chat-send{width:42px;height:42px}}
+      .rh-guide-chat-lila{max-width:520px;padding-bottom:96px;background:#f4f3e9;border-radius:24px;overflow:hidden}
+      .rh-guide-chat-lila .rh-guide-chat-header{top:0;border-radius:0;border-left:0;border-right:0;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(10,50,35,.08)}
+      .rh-guide-chat-lila .rh-guide-chat-avatar{width:44px;height:44px;border-radius:50%;border:2px solid #fdeeda;box-shadow:none}
+      .rh-guide-chat-lila .rh-guide-chat-messages{background:#f4f3e9;border:0;border-radius:0;padding:18px 16px 120px;gap:14px;min-height:420px}
+      .rh-lila-intro{display:flex;flex-direction:column;gap:9px}
+      .rh-lila-message-row{display:flex;align-items:flex-end;gap:9px;max-width:100%}
+      .rh-lila-history-row{display:flex;align-items:flex-start;gap:8px;max-width:100%}
+      .rh-lila-history-row .rh-guide-chat-bubble{max-width:calc(100% - 42px)}
+      .rh-lila-message-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 22%;border:1.5px solid #fdeeda;flex:0 0 auto}
+      .rh-lila-message-stack{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:calc(100% - 43px)}
+      .rh-lila-message-who{font-size:12px;font-weight:800;color:#47614f;padding-left:4px}
+      .rh-lila-privacy{display:flex;gap:8px;align-items:flex-start;padding:2px 4px 0 43px;color:#47614f;font-size:11.5px;font-weight:600;line-height:1.4}
+      .rh-lila-privacy svg{width:15px;height:15px;flex:0 0 auto;margin-top:2px}
+      .rh-lila-chips{display:flex;flex-wrap:wrap;gap:8px;padding-left:43px}
+      .rh-lila-chips button{border:1.5px solid #cfe0d2;background:#fff;color:#17352a;font-weight:700;font-size:13px;padding:9px 13px;border-radius:999px;box-shadow:0 2px 6px rgba(10,50,35,.07)}
+      .rh-guide-chat-lila .rh-guide-chat-bubble{font-size:15px;line-height:1.5;box-shadow:0 2px 8px rgba(10,50,35,.06)}
+      .rh-guide-chat-lila .rh-guide-chat-composer{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:45;width:min(calc(100vw - 32px),488px);margin:0;padding:8px;border-radius:22px;background:rgba(255,255,255,.96);box-shadow:0 -8px 24px rgba(10,50,35,.14)}
+      .rh-guide-chat-lila .rh-guide-chat-send{transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease}
+      .rh-guide-chat-lila .rh-guide-chat-send[aria-label="Tap again to send"]{transform:scale(1.08);box-shadow:0 0 0 5px rgba(46,158,99,.20),0 6px 14px rgba(46,133,120,.32)}
+      .rh-guide-chat-lila .rh-guide-chat-support{display:none}
+      @media (max-width:560px){.rh-guide-chat-lila{border-radius:0}.rh-guide-chat-lila .rh-guide-chat-messages{padding-left:10px;padding-right:10px}.rh-guide-chat-lila .rh-guide-chat-composer{width:calc(100vw - 16px);border-radius:18px}.rh-lila-privacy{padding-left:43px}}
+
     `}</style>
   );
 }
@@ -2343,10 +2365,10 @@ function CrisisInterception({ onDismiss }) {
 }
 
 /* ---------- crisis bar (every screen) ---------- */
-function CrisisBar() {
+function CrisisBar({ chatMode = false }) {
   const [open, setOpen] = useState(false);
   return (
-    <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, display: "flex",
+    <div style={{ position: "fixed", left: 0, right: 0, bottom: chatMode ? 78 : 0, zIndex: 50, display: "flex",
       justifyContent: "center", padding: "0 12px 12px", pointerEvents: "none" }}>
       <div style={{ width: "100%", maxWidth: 460, pointerEvents: "auto" }}>
         {open ? (
@@ -8265,6 +8287,9 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
     : "Hi, I'm Rex. I can help you find your way around The Resilience Hub.";
   const spokenGuideWelcome = speechLang === "en-AU" ? guideWelcome : spokenIntro("chat", guideWelcome, speechLang);
   const [input, setInput] = useState("");
+  const lilaMode = char.slug === "lila";
+  const [sendArmed, setSendArmed] = useState(false);
+  const sendArmedTimerRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [streamingReply, setStreamingReply] = useState("");
   const sendLockRef = useRef(false);
@@ -8366,6 +8391,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
   useEffect(() => () => { stop(); }, [stop]);
 
   const send = async (raw, opts) => {
+    if (lilaMode) setSendArmed(false);
     const text = (raw ?? input).trim();
     const imgs = pendingImages;
     if ((!text && !imgs.length) || busy || sendLockRef.current) return;
@@ -8538,6 +8564,21 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
       setErr(e.message || "Something went wrong.");
     } finally { sendLockRef.current = false; setBusy(false); }
   };
+  const armOrSend = () => {
+    if (!lilaMode) { send(); return; }
+    if (sendArmed) {
+      if (sendArmedTimerRef.current) clearTimeout(sendArmedTimerRef.current);
+      setSendArmed(false);
+      send();
+      return;
+    }
+    if (!input.trim() && !pendingImages.length) return;
+    setSendArmed(true);
+    if (sendArmedTimerRef.current) clearTimeout(sendArmedTimerRef.current);
+    sendArmedTimerRef.current = setTimeout(() => setSendArmed(false), 3200);
+  };
+  useEffect(() => () => sendArmedTimerRef.current && clearTimeout(sendArmedTimerRef.current), []);
+
   const starters = char.slug === "rex"
     ? ["What is this place?", "Who should I talk to?", "I'm new here"]
     : char.slug === "juan"
@@ -8547,11 +8588,13 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
     : ["A family thing is stressing me", "How do I set a boundary?", "I had an argument"];
 
   return (
-    <div className="rh-guide-chat" style={embedded ? {} : { minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      {!embedded && (
+    <div className={`rh-guide-chat${lilaMode ? " rh-guide-chat-lila" : ""}`} style={embedded ? {} : { minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      {!embedded && !lilaMode && (
         <Brand right={<BackBtn onBack={onBack} />} />
       )}
       <div className="rh-guide-chat-header">
+        {lilaMode && !embedded && <button onClick={onBack} aria-label="Back" title="Back"
+          style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${T.line}`, background: "#f7fbf8", color: T.ink, display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0 }}><ArrowLeft size={17} /></button>}
         <div className="rh-guide-chat-avatar" style={{ background: `radial-gradient(120% 100% at 50% 20%, #fff, ${char.tint})`, boxShadow: speaking ? `0 0 0 3px rgba(55,160,101,0.3)` : undefined }}>
           <img src={char.img} alt={char.name} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
         </div>
@@ -8583,13 +8626,27 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
             {searchMatches.length} found</span>}
         </div>
       )}
-      <div className="rh-guide-chat-disclosure">
+      {!lilaMode && <div className="rh-guide-chat-disclosure">
         <Shield size={15} color={T.tealDk} style={{ flexShrink: 0, marginTop: 2 }} />
         <div><strong style={{ color: T.ink }}>Private AI guide chat.</strong> {CONVERSATION_PRIVACY_NOTICE}</div>
-      </div>
+      </div>}
       <div ref={scrollRef} className="rh-guide-chat-messages" style={{ flex: 1, overflowY: "auto", display: "flex",
         flexDirection: "column", gap: 10, minHeight: 260 }}>
-        {history.length === 0 && (
+        {history.length === 0 && (lilaMode ? (
+          <div className="rh-lila-intro">
+            <div className="rh-lila-message-row">
+              <img className="rh-lila-message-avatar" src={char.img} alt={char.name} />
+              <div className="rh-lila-message-stack">
+                <div className="rh-lila-message-who">{char.name}</div>
+                <div className="rh-guide-chat-bubble" data-role="assistant">{guideWelcome}</div>
+              </div>
+            </div>
+            <div className="rh-lila-privacy"><Shield size={15} /><span>{CONVERSATION_PRIVACY_NOTICE}</span></div>
+            <div className="rh-lila-chips">
+              {starters.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}
+            </div>
+          </div>
+        ) : (
           <div style={{ textAlign: "center", padding: "16px 8px" }}>
             <Portrait src={char.img} name={char.name} size={140} speaking={false} tint={char.tint} />
             <p style={{ fontSize: 14, color: T.sub, margin: "12px auto", maxWidth: 280 }}>
@@ -8602,7 +8659,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
               ))}
             </div>
           </div>
-        )}
+        ))}
         {hiddenCount > 0 && !showAllHistory && (
           <button onClick={() => setShowAllHistory(true)} style={{ alignSelf: "center", borderRadius: 999,
             padding: "8px 14px", fontSize: 12.5, border: `1px solid ${T.line}`, background: "#fff",
@@ -8620,14 +8677,14 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
         {visibleHistory.map((m, idx) => {
           const meta = m.role === "assistant" && m.tool ? TOOL_SUGGEST[m.tool] : null;
           return (
-            <div key={idx} style={{ display: "flex", flexDirection: "column", alignItems: m.role === "user" ? "flex-end" : "flex-start" }}>
-              {(Array.isArray(m.images) ? m.images : (m.image ? [{ dataUrl: m.image, page: 1 }] : [])).map((page, pageIndex) => (
+              <div key={idx} style={{ display: "flex", flexDirection: "column", alignItems: m.role === "user" ? "flex-end" : "flex-start" }}>
+                {(Array.isArray(m.images) ? m.images : (m.image ? [{ dataUrl: m.image, page: 1 }] : [])).map((page, pageIndex) => (
                 <div key={page.page || pageIndex} style={{ display: "flex", flexDirection: "column", alignItems: m.role === "user" ? "flex-end" : "flex-start" }}>
                   <img src={page.dataUrl} alt={`Document page ${page.page || pageIndex + 1}`} style={{ maxWidth: "60%", maxHeight: 220, borderRadius: 14, marginBottom: 3, boxShadow: T.soft, display: "block", objectFit: "contain" }} />
                   {((m.images && m.images.length > 1) || page.page) && <span style={{ fontSize: 10.5, color: T.sub, marginBottom: 5 }}>Page {page.page || pageIndex + 1}</span>}
                 </div>
               ))}
-              <div data-rh-no-localize
+              {lilaMode && m.role === "assistant" && <div className="rh-lila-history-row"><img className="rh-lila-message-avatar" src={char.img} alt="" aria-hidden="true" /><div data-rh-no-localize
                 onPointerDown={m.role === "assistant" ? (e) => { tapRef.current = { x: e.clientX, y: e.clientY, t: Date.now(), moved: false }; } : undefined}
                 onPointerMove={m.role === "assistant" ? (e) => { const s = tapRef.current; if (s && Math.abs(e.clientX - s.x) + Math.abs(e.clientY - s.y) > 8) s.moved = true; } : undefined}
                 onPointerUp={m.role === "assistant" ? (e) => {
@@ -8641,7 +8698,20 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
                 title={m.role === "assistant" ? "Tap to pause / resume" : undefined}
                 className="rh-guide-chat-bubble"
                 data-role={m.role}
-                style={{ cursor: m.role === "assistant" ? "pointer" : "default" }}>{m.content}</div>
+                style={{ cursor: m.role === "assistant" ? "pointer" : "default" }}>{m.content}</div></div>}
+              {(!lilaMode || m.role !== "assistant") && <div data-rh-no-localize
+                onPointerDown={m.role === "assistant" ? (e) => { tapRef.current = { x: e.clientX, y: e.clientY, t: Date.now(), moved: false }; } : undefined}
+                onPointerMove={m.role === "assistant" ? (e) => { const s = tapRef.current; if (s && Math.abs(e.clientX - s.x) + Math.abs(e.clientY - s.y) > 8) s.moved = true; } : undefined}
+                onPointerUp={m.role === "assistant" ? (e) => {
+                  if (e.target && e.target.closest && e.target.closest("button")) { tapRef.current = null; return; }
+                  const s = tapRef.current; tapRef.current = null; if (!s || s.moved) return;
+                  const moved = Math.abs(e.clientX - s.x) + Math.abs(e.clientY - s.y);
+                  if (moved < 10 && Date.now() - s.t < 500) { if (!pauseResume()) speak(m.content, char, undefined, true); }
+                } : undefined}
+                title={m.role === "assistant" ? "Tap to pause / resume" : undefined}
+                className="rh-guide-chat-bubble"
+                data-role={m.role}
+                style={{ cursor: m.role === "assistant" ? "pointer" : "default" }}>{m.content}</div>}
               {m.role === "assistant" && (
                 <button
                   onPointerDown={(e) => { e.stopPropagation(); primeAudio(); }}
@@ -8709,7 +8779,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
             <Plus size={20} />
           </button>
           <input ref={imgFileRef} type="file" accept="image/*" multiple onChange={pickPhoto} style={{ display: "none" }} />
-          <textarea className="rh-guide-chat-input" ref={composerRef} value={input} onChange={(e) => setInput(e.target.value)} rows={1}
+          <textarea className="rh-guide-chat-input" ref={composerRef} value={input} onChange={(e) => { setInput(e.target.value); if (lilaMode && sendArmed) setSendArmed(false); }} rows={1}
             aria-label={`Message ${char.name}. Press Enter for a new line; press Enter twice to send.`}
             onKeyDown={(e) => {
               if (e.key !== "Enter") { lastEnterAtRef.current = 0; return; }
@@ -8729,13 +8799,13 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
             aria-label="Fast Reply — send this message and get a quick, direct answer" title="Fast Reply — quick, direct answer just for this message" style={{ color: T.blueDk }}>
             <Zap size={17} />
           </button>
-          <button className="rh-guide-chat-send" onClick={() => send()} disabled={(!input.trim() && !pendingImages.length) || busy} aria-label="Send">
+          <button className="rh-guide-chat-send" onClick={lilaMode ? armOrSend : () => send()} disabled={(!input.trim() && !pendingImages.length) || busy} aria-label={lilaMode && sendArmed ? "Tap again to send" : "Send"}>
             <Send size={18} />
           </button>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "4px 5px 0", color: T.sub, fontSize: 10.5 }}>
           <span>Tap the mic to talk</span>
-          <span>Enter twice to send</span>
+          <span>{lilaMode ? (sendArmed ? "Tap again to send" : "Double-tap ↑ to send · Enter twice to send") : "Enter twice to send"}</span>
         </div>
       </div>
       <div className="rh-guide-chat-support" style={{ background: T.card, borderRadius: 16, marginTop: 12, padding: "12px 16px",
