@@ -1779,6 +1779,8 @@ export default function App() {
     try { window.history.replaceState({}, "", window.location.pathname); } catch {}
   };
 
+  if (["/privacy", "/policies", "/legal"].includes(window.location.pathname)) return <LegalPoliciesPage />;
+
   return (
     <div ref={appRootRef} className={getUiLanguage(uiLanguage).rtl ? "rh-app-shell rh-app-rtl" : "rh-app-shell"} style={{ minHeight: "100vh", color: T.ink,
       background: "radial-gradient(110% 55% at 50% -10%, rgba(80,160,132,0.34), transparent 70%), radial-gradient(70% 42% at 8% 72%, rgba(215,232,199,0.28), transparent 72%), radial-gradient(70% 40% at 94% 82%, rgba(255,232,196,0.3), transparent 72%), linear-gradient(180deg, #06463f 0%, #0c5a4d 25%, #568a73 50%, #cbd9c4 74%, #f7f0df 100%)",
@@ -4210,7 +4212,7 @@ function Login({ stayLoggedIn = true, onStayLoggedInChange, uiLanguage = DEFAULT
           {err && <div style={{ color: "#c0392b", fontSize: 13, marginTop: 10, lineHeight: 1.4 }}>{err}</div>}
           {notice && <div style={{ color: T.greenDk, fontSize: 13, marginTop: 10, lineHeight: 1.4 }}>{notice}</div>}
           {mode === "signup" && <div style={{ marginTop: 13, padding: "11px 12px", borderRadius: 14, background: "#f7fbf7", border: `1px solid ${T.line}`, color: T.sub, fontSize: 12, lineHeight: 1.45 }}>
-            Before creating your account, please read our <TermsLink /> and <PrivacyLink />.
+            Before creating your account, please read our <TermsLink /> and <PrivacyLink />. You can also open the <PolicyHubLink variant="inline" /> before creating an account.
           </div>}
           <div style={{ marginTop: 14 }}>
             <Btn onClick={withEmail} disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}</Btn>
@@ -6200,6 +6202,96 @@ function ChatHelp() {
   );
 }
 
+/* ---------- shareable policy hub ---------- */
+function PolicySection({ id, title, children }) {
+  return <section id={id} style={{ scrollMarginTop: 18, marginBottom: 26 }}>
+    <h2 style={{ margin: "0 0 8px", fontSize: 19, color: T.greenDk }}>{title}</h2>
+    <div style={{ fontSize: 14, color: T.ink, lineHeight: 1.65 }}>{children}</div>
+  </section>;
+}
+
+function LegalPoliciesPage() {
+  const jump = (id) => { document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const linkStyle = { color: T.greenDk, fontWeight: 800 };
+  return <div style={{ minHeight: "100dvh", background: `linear-gradient(180deg, ${T.bgBot} 0%, #f8fff8 100%)`, color: T.ink }}>
+    <main className="rh-in" style={{ maxWidth: 760, padding: "26px 18px 48px" }}>
+      <a href="/" style={{ display: "inline-flex", alignItems: "center", gap: 7, color: T.greenDk, fontWeight: 800, textDecoration: "none", marginBottom: 20 }}><ArrowLeft size={17} /> Back to The Resilience Hub</a>
+      <div style={{ background: T.card, border: `1px solid ${T.line}`, borderRadius: 24, padding: "24px 20px", boxShadow: T.soft }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}><img src="/resilience-hub-logo.png" alt="" style={{ width: 48, height: 48, objectFit: "contain" }} /><div><h1 style={{ margin: 0, fontSize: 27, color: T.greenDk }}>Policies &amp; safety</h1><div style={{ color: T.sub, fontSize: 13 }}>The Resilience Hub · plain-English information</div></div></div>
+        <p style={{ margin: "16px 0 0", lineHeight: 1.6 }}>This page brings together the Hub’s Privacy Policy, AI and safety disclosure, community rules, data-request instructions, complaints process, accessibility statement, age and safeguarding policy, third-party disclosures, and operator information.</p>
+        <div style={{ marginTop: 16, padding: 14, borderRadius: 16, background: "#fff4d6", border: "1px solid #f0d493", color: "#6b5118", lineHeight: 1.55, fontWeight: 700 }}>These materials are written for an Australian service context, but they are not legal advice. Operator identity details marked below must be completed before this page is relied on as a final legal notice.</div>
+        <nav aria-label="Policy sections" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 18 }}>
+          {[['privacy','Privacy Policy'],['ai-safety','AI & safety'],['community','Community Guidelines'],['data-requests','Data requests'],['complaints','Complaints'],['accessibility','Accessibility'],['age-safeguarding','Age & safeguarding'],['third-parties','Third parties'],['operator','Operator details']].map(([id, label]) => <button key={id} type="button" onClick={() => jump(id)} style={{ border: `1px solid ${T.line}`, borderRadius: 999, background: "#f7fbf7", color: T.greenDk, padding: "8px 11px", fontWeight: 800, fontSize: 12, cursor: "pointer" }}>{label}</button>)}
+        </nav>
+      </div>
+
+      <div style={{ marginTop: 18, background: T.card, border: `1px solid ${T.line}`, borderRadius: 24, padding: "24px 20px", boxShadow: T.soft }}>
+        <PolicySection id="privacy" title="Privacy Policy">
+          <p>We collect information you choose to provide or create while using the Hub, including account and sign-in details, profile and age-band information, intake and program answers, journal entries, guide conversations, guide-memory notes and permissions, support messages, bug reports, feedback, appointment requests, optional screenshots, preferences, push-subscription details, and broad optional usage activity. You can leave optional fields blank.</p>
+          <p>We use this information to provide the features you choose, keep your account working, personalise guide conversations when memory is enabled, respond to support requests, administer programs and appointments, protect members, troubleshoot, send requested notifications, and improve the service. We do not sell personal information or use it for advertising profiling.</p>
+          <p>Guide chats, journal content, and guide memory are not used by The Resilience Hub to train or fine-tune our AI guides. Content may still be processed by the providers described in the AI and third-party sections so the requested feature can operate. Authorised staff may access submissions you deliberately send to the human team. Information may also be disclosed where required by law or reasonably necessary to respond to an immediate serious safety risk.</p>
+          <p>Supabase provides account and database services, Vercel provides hosting, and Google AI Studio, Anthropic, Fish Audio, Google Cloud Text-to-Speech, authentication services, push-notification infrastructure, and other limited service providers may process information needed for the feature you use. Access controls, HTTPS, encrypted storage and backups are used where configured, but no software can guarantee absolute security.</p>
+          <p>We retain information for as long as reasonably needed for the purposes above, legal obligations, safety, dispute resolution, and secure operations. Deleted information may remain in backups, disaster-recovery systems, device backups, or third-party systems for a limited period, currently described in the in-app notice as up to 31 days for routine backup expiry. This does not promise that every provider has the same retention period.</p>
+          <p>This notice is intended to explain the Hub’s handling practices consistently with the <em>Privacy Act 1988</em> (Cth) and the Australian Privacy Principles where they apply. See the <a href="https://www.oaic.gov.au/privacy/australian-privacy-principles" target="_blank" rel="noreferrer" style={linkStyle}>OAIC Australian Privacy Principles</a>.</p>
+        </PolicySection>
+
+        <PolicySection id="ai-safety" title="AI and safety disclosure">
+          <p>The guides, including Rex, Nicolas, Carlos, Mick and Lila, are AI systems, not human beings. They can be wrong, incomplete, biased, out of date, or unsuitable for your circumstances. Carlos is an AI guide inspired by a real psychologist; he is not providing therapy, diagnosis or treatment.</p>
+          <p>The Hub is a support and wellbeing tool, not an emergency service, medical service, crisis-response service, legal service, or financial-advice service. Do not rely on an AI response for an urgent or safety-critical decision. If there is immediate danger, call <strong>000</strong> or go to the nearest emergency department. In Australia, you can also contact Lifeline on <strong>13 11 14</strong> or Suicide Call Back Service on <strong>1300 659 467</strong>.</p>
+          <p>For a reply, relevant text and limited conversation context may be sent through the Hub server to Google AI Studio or, if needed, Anthropic’s Claude API. Requested voice playback may send guide text to Fish Audio or Google Cloud Text-to-Speech. Do not enter passwords, payment details, private keys, or information you are not comfortable sending to an AI or speech provider.</p>
+        </PolicySection>
+
+        <PolicySection id="community" title="Community Guidelines — Campfire and shared spaces">
+          <p>Campfire is peer connection, not counselling or emergency care. Use a nickname if you prefer, share only what you are comfortable making visible to other members, and assume that other people may remember or record what they see. Do not share another person’s identity, messages, image, voice, or story outside the space.</p>
+          <p>Be respectful and do not threaten, harass, bully, exploit, discriminate against, sexualise, groom, dox, stalk, impersonate, scam, or target another member. Do not post instructions for self-harm, violence, criminal activity, or dangerous substance use. Do not upload unlawful, hateful, malicious, or privacy-invasive material, and do not pressure anyone to reveal personal information or move to a private channel.</p>
+          <p>If something feels unsafe, use the in-app report option where available, leave the space, and contact support. Reports may be reviewed by authorised staff, kept confidential as far as practical, and acted on by removing content, restricting access, or suspending an account. Immediate danger should be reported to 000, not only to the Hub. We may preserve or disclose information where required by law or needed to address a serious safety risk.</p>
+        </PolicySection>
+
+        <PolicySection id="data-requests" title="Account deletion and data requests">
+          <p><strong>Delete:</strong> Use Profile → reset/clear app data to start the available in-app deletion flow. The Hub attempts to remove account-linked rows, support records linked to the account, progress, push subscriptions, local cached data, Journal PIN metadata, and associated screenshot objects. Sign out on shared devices after deletion.</p>
+          <p><strong>Access or export:</strong> Ask for a copy of personal information held about you by contacting <a href="mailto:resiliencehubnsw@gmail.com" style={linkStyle}>resiliencehubnsw@gmail.com</a>. We may need to verify identity and may provide information in stages or explain a lawful exception. We do not promise an instant or fully automated export.</p>
+          <p><strong>Correct:</strong> Update editable profile information in the app, or contact the same address for information that cannot be edited. Tell us what is inaccurate and what the corrected information should be.</p>
+          <p>Do not send passwords, Journal PINs, recovery keys, private encryption keys, or urgent crisis disclosures by email. For privacy assistance, include your account email and a clear description of the request, but only the minimum sensitive information needed.</p>
+        </PolicySection>
+
+        <PolicySection id="complaints" title="Complaints, privacy contact and data breaches">
+          <p>For a service complaint, safety concern, accessibility issue, privacy question, or suspected breach, contact <a href="mailto:resiliencehubnsw@gmail.com" style={linkStyle}>resiliencehubnsw@gmail.com</a>. We will acknowledge the issue, investigate proportionately, ask for clarification where needed, and explain the outcome or next step. Do not use this channel for emergencies.</p>
+          <p>For an Australian privacy complaint, the usual pathway is to complain to the organisation first. If you do not receive a response within 30 days or are unhappy with the response, you may complain in writing to the <a href="https://www.oaic.gov.au/privacy/privacy-complaints/lodge-a-privacy-complaint-with-us" target="_blank" rel="noreferrer" style={linkStyle}>Office of the Australian Information Commissioner</a>. If a covered data breach is likely to result in serious harm, the Notifiable Data Breaches scheme may require notification to affected people and the OAIC.</p>
+          <p>Nothing in these materials removes rights or remedies that cannot lawfully be excluded under the Australian Consumer Law or other applicable law.</p>
+        </PolicySection>
+
+        <PolicySection id="accessibility" title="Accessibility statement">
+          <p>We aim to make the Hub usable for people with different access needs. Current settings include adjustable text size, reduced motion, voice playback, speech-language selection, a keyboard-friendly settings and menu flow, captions or text alternatives where supplied with media, and simple plain-English content. Support and crisis information is provided in text as well as through controls where practical.</p>
+          <p>Accessibility is ongoing work. If a screen, control, colour, audio feature, language, form, or community function creates a barrier, contact <a href="mailto:resiliencehubnsw@gmail.com" style={linkStyle}>resiliencehubnsw@gmail.com</a> and tell us what you were trying to do and what would help. We will consider reasonable adjustments and provide an alternative way to access important information where practical.</p>
+        </PolicySection>
+
+        <PolicySection id="age-safeguarding" title="Age and safeguarding policy">
+          <p>The Hub is currently designed for people aged <strong>16 and over</strong>. The onboarding age bands begin at 16, and the Hub does not knowingly invite children under 16 to create or keep an account. If we learn that an account belongs to someone under 16, we may restrict or close it and delete information that we are not permitted to retain, subject to safety, legal, and record-keeping requirements.</p>
+          <p>People aged 16 or 17 should involve a parent, carer, trusted adult, or professional where appropriate. The Privacy Act protects personal information regardless of age, and consent depends on a person’s capacity rather than a single universal age. We will consider the person’s understanding and circumstances and may seek a parent or guardian’s involvement when appropriate.</p>
+          <p>Campfire is moderated through reporting and access controls, but it cannot be guaranteed safe or confidential. We do not knowingly permit sexual exploitation, grooming, abuse, threats, or targeted harassment. Report concerns in the app; for immediate danger call 000. The applicability of Australia’s under-16 social-media rules depends on how a service is legally classified and its features, so that classification should be reviewed before any public launch or material feature change.</p>
+        </PolicySection>
+
+        <PolicySection id="third-parties" title="Third-party and commercial disclosures">
+          <p>The Hub may link to or embed YouTube videos, Amazon book listings, Shopify merchandise, clinicians, appointment or booking services, crisis organisations, community organisations, and other external providers. Those providers control their own availability, prices, eligibility, terms, privacy practices, cookies, and data retention. Review their current information before using them.</p>
+          <p>A link or listing is not automatically an endorsement, clinical referral, guarantee, or partnership. Purchases and bookings happen with the external provider. The Hub may receive information you deliberately submit through an appointment, program, or support flow, and authorised staff or clinicians may access it for the stated purpose. Check the separate consent wording shown on the relevant form.</p>
+        </PolicySection>
+
+        <PolicySection id="operator" title="Operator identity — completion required">
+          <div style={{ padding: 14, borderRadius: 16, background: "#fff0ef", border: "1px solid #efc2bd", color: "#7d302b" }}><strong>Do not treat this page as the final operator notice until the following fields are completed:</strong><p style={{ marginBottom: 0 }}>Legal operating name: <strong>[TO BE CONFIRMED]</strong><br />ABN or other registration details: <strong>[TO BE CONFIRMED OR STATE NOT APPLICABLE]</strong><br />Service location / registered address: <strong>[TO BE CONFIRMED]</strong><br />Privacy contact: resiliencehubnsw@gmail.com (confirm this is the correct monitored address)<br />Service jurisdiction currently stated in the Terms: New South Wales, Australia</p></div>
+          <p>The app identifies Juan Carroso as a lived-experience founder and Carlos Camacho as a Registered Psychologist. Those role descriptions do not, by themselves, identify the legal entity responsible for the service. Add the confirmed legal operator, ABN or registration details, service address, and final privacy contact before relying on this page for formal notices, contracts, regulator correspondence, or commercial publication.</p>
+        </PolicySection>
+
+        <div style={{ borderTop: `1px solid ${T.line}`, paddingTop: 18, color: T.sub, fontSize: 12.5, lineHeight: 1.55 }}>Last updated: 1 December 2026. <a href="/" style={linkStyle}>Return to the Hub</a>. Also see the in-app <TermsLink /> and <PrivacyLink /> notices.</div>
+      </div>
+    </main>
+  </div>;
+}
+
+function PolicyHubLink({ variant = "menu" }) {
+  if (variant === "inline") return <a href="/privacy" style={{ color: T.greenDk, fontWeight: 800, textDecoration: "underline" }}>full Policies &amp; safety page</a>;
+  return <a href="/privacy" style={{ width: "100%", boxSizing: "border-box", background: T.card, borderRadius: 16, padding: 15, boxShadow: T.soft, border: "none", textDecoration: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, textAlign: "left", color: T.ink }}><div style={{ width: 38, height: 38, borderRadius: 12, background: "#eef7ef", display: "grid", placeItems: "center", flexShrink: 0 }}><BookOpen size={18} color={T.greenDk} /></div><div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 15 }}>Policies &amp; safety</div><div style={{ fontSize: 12.5, color: T.sub }}>Shareable privacy, safety, community and support information</div></div><ChevronRight size={20} color={T.sub} /></a>;
+}
+
 /* ---------- privacy notice (link + modal, drops in anywhere) ---------- */
 function PrivacyLink({ style, variant }) {
   const [open, setOpen] = useState(false);
@@ -7937,6 +8029,7 @@ function FrostedHubMenu({ open, onClose, voiceOn, onToggleVoice, authEnabled, is
         <div style={{ display: "grid", gap: 9, marginTop: 9 }}>
           <TermsLink variant="menu" />
           <PrivacyLink variant="menu" />
+          <PolicyHubLink />
         </div>
         <div style={{ textAlign: "center", padding: "18px 8px 1px", color: T.greenDk }}><Sprout size={20} strokeWidth={2.2} /><div style={{ marginTop: 5, color: T.sub, fontSize: 11.5, lineHeight: 1.35 }}>You never have to<br />walk it alone</div></div>
       </aside>
