@@ -5129,9 +5129,6 @@ function Profile({ session, profile, answers, saveProfile, saveAnswers, persistC
         <ChevronRight size={20} color={T.sub} />
       </button>
 
-      <SectionTitle tone="light">Privacy</SectionTitle>
-      <PrivacyLink variant="menu" />
-
       <SectionTitle tone="light">Start over</SectionTitle>
       <div style={{ background: T.card, borderRadius: 20, padding: 18, boxShadow: T.soft }}>
         <p style={{ fontSize: 13, color: T.sub, margin: "0 0 12px", lineHeight: 1.5 }}>
@@ -5143,10 +5140,6 @@ function Profile({ session, profile, answers, saveProfile, saveAnswers, persistC
             padding: "13px", fontSize: 15, fontWeight: 700, cursor: "pointer", boxShadow: T.soft }}>
           Start over — clear my data
         </button>
-      </div>
-
-      <div style={{ textAlign: "center", marginTop: 16 }}>
-        <PrivacyLink />
       </div>
 
       {confirmReset && (
@@ -7938,7 +7931,10 @@ function FrostedHubMenu({ open, onClose, voiceOn, onToggleVoice, authEnabled, is
             </button>
           ))}
         </nav>
-        <div style={{ display: "grid", gap: 9, marginTop: 9 }}><TermsLink variant="menu" /></div>
+        <div style={{ display: "grid", gap: 9, marginTop: 9 }}>
+          <TermsLink variant="menu" />
+          <PrivacyLink variant="menu" />
+        </div>
         <div style={{ textAlign: "center", padding: "18px 8px 1px", color: T.greenDk }}><Sprout size={20} strokeWidth={2.2} /><div style={{ marginTop: 5, color: T.sub, fontSize: 11.5, lineHeight: 1.35 }}>You never have to<br />walk it alone</div></div>
       </aside>
     </div>
