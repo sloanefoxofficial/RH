@@ -2214,7 +2214,7 @@ function StyleTag() {
       .rh-guide-chat-send{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(145deg,#2e8578,#4d9f68);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;box-shadow:0 6px 14px rgba(46,133,120,.24)}
       .rh-guide-chat-send:disabled{opacity:.42;cursor:default;box-shadow:none}
       @media (max-width:560px){.rh-guide-chat{padding-left:0;padding-right:0}.rh-guide-chat-header{top:2px;border-radius:18px}.rh-guide-chat-messages{border-radius:22px;padding:14px 8px;min-height:260px}.rh-guide-chat-bubble{max-width:88%;font-size:15px}.rh-guide-chat-support{margin-top:48px!important;width:100%}.rh-guide-chat-composer{margin-top:64px;width:100%;border-radius:22px}.rh-guide-chat-tool{width:40px;height:40px}.rh-guide-chat-send{width:42px;height:42px}}
-      .rh-guide-chat-redesign{max-width:520px;padding-bottom:0;background:#f4f3e9;border-radius:24px;overflow:hidden}
+      .rh-guide-chat-redesign{max-width:520px;padding-top:16px;padding-bottom:0;background:#f4f3e9;border-radius:24px;overflow:hidden}
       .rh-guide-chat-redesign .rh-guide-chat-header{top:0;border-radius:24px 24px 0 0;border-left:0;border-right:0;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(10,50,35,.08)}
       .rh-guide-chat-redesign .rh-guide-chat-avatar{width:44px;height:44px;border-radius:50%;border:2px solid #fdeeda;box-shadow:none}
       .rh-guide-chat-redesign .rh-guide-chat-messages{background:#f4f3e9;border:0;border-radius:0 0 24px 24px;padding:18px 16px 120px;gap:14px;min-height:420px}
