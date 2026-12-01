@@ -1054,14 +1054,20 @@ export default function App() {
     setMemories(clean); memoriesRef.current = clean;
     if (typeof on === "boolean") { setMemoryOn(on); memoryOnRef.current = on; }
     void persistSensitiveCache("rh_memories", clean); sset("rh_memory_on", memoryOnRef.current);
-    if (authEnabled && supabase && sessionRef.current && vaultKeyRef.current) {
+    if (authEnabled && supabase && sessionRef.current) {
+      // New authenticated accounts do not have a legacy vault key. Keep their
+      // versioned memory object in the guide_memory row as ordinary JSON;
+      // legacy vault users continue to store the encrypted payload.
       void (async () => {
-        const encrypted = await encryptJson(clean, vaultKeyRef.current, "guide_memory.memories");
-        await supabase.from("guide_memory").upsert({
-          user_id: sessionRef.current.user.id, memories: encrypted, enabled: memoryOnRef.current,
+        const storedMemories = vaultKeyRef.current
+          ? await encryptJson(clean, vaultKeyRef.current, "guide_memory.memories")
+          : clean;
+        const { error } = await supabase.from("guide_memory").upsert({
+          user_id: sessionRef.current.user.id, memories: storedMemories, enabled: memoryOnRef.current,
           updated_at: new Date().toISOString(),
         });
-      })();
+        if (error) throw error;
+      })().catch(() => {});
     }
   }, [persistSensitiveCache]);
 
@@ -1291,7 +1297,14 @@ export default function App() {
           .select("memories,enabled").eq("user_id", session.user.id).single();
         let list = []; let legacyMemory = false;
         try { list = await decryptJson(data?.memories, vaultKeyRef.current, "guide_memory.memories"); }
-        catch { if (Array.isArray(data?.memories)) { list = data.memories; legacyMemory = true; } }
+        catch {
+          // Plain authenticated accounts store the versioned object directly;
+          // older rows may still contain a legacy flat array.
+          if (data?.memories && typeof data.memories === "object") {
+            list = data.memories;
+            legacyMemory = Array.isArray(data.memories);
+          }
+        }
         if (!Array.isArray(list) && !(list && list.version === GUIDE_MEMORY_VERSION)) list = [];
         const normalizedMemory = normalizeGuideMemoryState(list);
         if (legacyMemory) void saveMemories(normalizedMemory);
