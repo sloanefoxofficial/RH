@@ -2242,6 +2242,7 @@ function StyleTag() {
       .rh-guide-chat-redesign .rh-guide-chat-send{transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease}
       .rh-guide-chat-redesign .rh-guide-chat-send[aria-label="Tap again to send"]{transform:scale(1.08);box-shadow:0 0 0 5px rgba(46,158,99,.20),0 6px 14px rgba(46,133,120,.32)}
       .rh-guide-chat-redesign .rh-guide-chat-support{display:none}
+      .rh-guide-chat-latest{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:40;display:inline-flex;align-items:center;gap:6px;border:1px solid #b9d7c2;border-radius:999px;padding:8px 13px;background:rgba(255,255,255,.96);box-shadow:0 6px 16px rgba(10,50,35,.16);color:#1c614d;font-size:12.5px;font-weight:800;cursor:pointer}
       @media (max-width:560px){.rh-guide-chat-redesign{border-radius:24px}.rh-guide-chat-redesign .rh-guide-chat-header{border-radius:24px 24px 0 0}.rh-guide-chat-redesign .rh-guide-chat-messages{padding-left:10px;padding-right:10px;border-radius:0 0 24px 24px}.rh-guide-chat-redesign .rh-guide-chat-composer{width:100%;border-radius:18px}.rh-lila-privacy{padding-left:43px}}
 
     `}</style>
@@ -8327,6 +8328,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showJumpLatest, setShowJumpLatest] = useState(false);
   const initialChatScrollRef = useRef(true);
   const VISIBLE_TAIL = 8; // keep the on-screen chat short; full history still saves + still informs the guide
   const searchQ = search.trim().toLowerCase();
@@ -8387,6 +8389,25 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
       if (secondFrame) cancelAnimationFrame(secondFrame);
     };
   }, [history, busy, streamingReply, showAllHistory]);
+  useEffect(() => {
+    const updateJumpLatest = () => {
+      const el = scrollRef.current;
+      if (!el) return;
+      setShowJumpLatest(el.getBoundingClientRect().bottom - window.innerHeight > 180);
+    };
+    updateJumpLatest();
+    window.addEventListener("scroll", updateJumpLatest, { passive: true });
+    window.addEventListener("resize", updateJumpLatest);
+    return () => {
+      window.removeEventListener("scroll", updateJumpLatest);
+      window.removeEventListener("resize", updateJumpLatest);
+    };
+  }, [history.length, busy, streamingReply, showAllHistory]);
+  const jumpToLatest = () => {
+    const latest = scrollRef.current?.lastElementChild;
+    if (latest) latest.scrollIntoView({ behavior: "smooth", block: "end", inline: "nearest" });
+    setShowJumpLatest(false);
+  };
   useEffect(() => {
     if (!voiceOn || !guideWelcome) return undefined;
     // Warm the guide welcome immediately, then play the same in-flight request.
@@ -8753,6 +8774,9 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
         {busy && <div style={{ fontSize: 13, color: T.sub, paddingLeft: 4 }}>{streamingReply ? `${char.name} is replying…` : `${char.name} is thinking…`}</div>}
         {err && <div style={{ fontSize: 13, color: "#c0392b", background: "#fdecec", borderRadius: 12, padding: "8px 12px" }}>{err}</div>}
       </div>
+      {showJumpLatest && <button type="button" className="rh-guide-chat-latest" onClick={jumpToLatest} aria-label="Jump to latest message">
+        <ChevronDown size={15} /> Jump to latest
+      </button>}
 
       {crisisActive && <CrisisInterception onDismiss={() => setCrisisActive(false)} />}
 
