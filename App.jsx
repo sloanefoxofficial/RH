@@ -1954,7 +1954,7 @@ export default function App() {
         ) : screen === "adminIntakes" ? (
           isAdmin ? <AdminIntakes onBack={back} /> : <Admin isAdmin={isAdmin} guidePrompts={guidePrompts} onSaveGuidePrompt={saveGuidePrompt} onBack={back} />
         ) : screen === "admin" ? (
-          <Admin isAdmin={isAdmin} guidePrompts={guidePrompts} onSaveGuidePrompt={saveGuidePrompt} onBack={back} />
+          <Admin isAdmin={isAdmin} guidePrompts={guidePrompts} onSaveGuidePrompt={saveGuidePrompt} onBack={back} onOpenMessages={() => go("adminMessages")} unreadAdminMsgs={unreadAdminMsgs} />
         ) : screen === "profile" ? (
           <Profile session={session} profile={profile} answers={answers} saveProfile={saveProfile} saveAnswers={saveAnswers} persistCampfireAccess={persistCampfireAccess} onRequestCampfireChange={requestCampfireChange} uiLanguage={uiLanguage} onChangeUiLanguage={saveUiLanguage} onReset={resetAll} onBack={back} />
         ) : screen === "notifications" ? (
@@ -1997,7 +1997,7 @@ export default function App() {
         <div role="status" aria-live="polite" style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 280,
           background: T.ink, color: "#fff", borderRadius: 999, padding: "10px 18px", fontSize: 13.5, boxShadow: T.lift }}>{shareMsg}</div>
       )}
-      <FrostedHubMenu open={menuOpen && menuVisible} onClose={closePersistentMenu} voiceOn={voiceOn} onToggleVoice={() => setVoiceOn((value) => !value)} authEnabled={showAuth} isAdmin={isAdmin} unreadCount={unreadCount} unreadAdminMsgs={unreadAdminMsgs} onOpenNotifications={() => go("notifications")} onOpenProfile={() => go("profile")} onOpenAdmin={() => go("admin")} onOpenAdminMessages={() => go("adminMessages")} onOpenSettings={() => go("settings")} onShare={shareApp} />
+      <FrostedHubMenu open={menuOpen && menuVisible} onClose={closePersistentMenu} voiceOn={voiceOn} onToggleVoice={() => setVoiceOn((value) => !value)} authEnabled={showAuth} isAdmin={isAdmin} unreadCount={unreadCount} unreadAdminMsgs={unreadAdminMsgs} onOpenNotifications={() => go("notifications")} onOpenProfile={() => go("profile")} onOpenAdmin={() => go("admin")} onOpenSettings={() => go("settings")} onShare={shareApp} />
       </HubMenuContext.Provider>
     </div>
   );
@@ -4461,7 +4461,7 @@ function AdminIntakes({ onBack }) {
   return <><Brand right={<BackBtn onBack={onBack} label="Admin" />} /><div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, marginBottom: 5 }}><FileText size={18} color={T.green} /><h2 style={{ fontSize: 18, margin: 0, flex: 1 }}>Intake submissions</h2><button type="button" onClick={load} style={{ border: `1px solid ${T.line}`, background: T.card, borderRadius: 999, padding: "7px 10px", color: T.greenDk, fontWeight: 750, cursor: "pointer" }}>Refresh</button></div><p style={{ color: T.sub, fontSize: 12.5, lineHeight: 1.45, margin: "0 0 12px" }}>Authorised admin view. Intake answers contain sensitive personal and health information.</p><div style={{ display: "flex", gap: 7, overflowX: "auto", paddingBottom: 9 }}>{filters.map(([status, label]) => <button key={status} type="button" onClick={() => setFilter(status)} style={{ border: `1px solid ${filter === status ? T.green : T.line}`, background: filter === status ? "#e7f5eb" : T.card, color: filter === status ? T.greenDk : T.ink, borderRadius: 999, padding: "8px 11px", fontSize: 12, fontWeight: 750, cursor: "pointer", whiteSpace: "nowrap" }}>{label}</button>)}</div>{error && <div style={{ background: "#fff0f0", color: "#a4453c", borderRadius: 12, padding: 11, fontSize: 12.5, marginBottom: 10 }}>{error}</div>}{rows === null ? <div style={{ color: T.sub, fontSize: 13 }}>Loading…</div> : visible.length === 0 ? <div style={{ background: T.card, borderRadius: 16, padding: 16, color: T.sub, fontSize: 13 }}>No {filter === "all" ? "intake records" : filters.find(([key]) => key === filter)?.[1].toLowerCase()} yet.</div> : <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>{visible.map((row) => <button key={row.id} type="button" onClick={() => setSelected(row)} style={{ width: "100%", background: T.card, border: "none", borderRadius: 16, padding: 14, boxShadow: T.soft, textAlign: "left", cursor: "pointer" }}><div style={{ display: "flex", alignItems: "center", gap: 8 }}><div style={{ flex: 1, fontWeight: 800 }}>{row.data?.full_name || row.consent_name || "Unnamed client"}</div><ChevronRight size={18} color={T.sub} /></div><div style={{ color: T.sub, fontSize: 12, marginTop: 5 }}>{row.status === "reviewed_approved" ? "Reviewed and approved" : row.status} · {row.submitted_at ? new Date(row.submitted_at).toLocaleDateString("en-AU") : "Draft updated " + new Date(row.updated_at).toLocaleDateString("en-AU")}</div></button>)}</div>}</>;
 }
 
-function Admin({ isAdmin, guidePrompts, onSaveGuidePrompt, onBack }) {
+function Admin({ isAdmin, guidePrompts, onSaveGuidePrompt, onBack, onOpenMessages, unreadAdminMsgs = 0 }) {
   const [view, setView] = useState(null);       // null | "members" | "activity" | "safety" | "welcome" | "guides" | "notify"
   const [member, setMember] = useState(null);   // a selected member row
   if (!isAdmin) {
@@ -4520,6 +4520,18 @@ function Admin({ isAdmin, guidePrompts, onSaveGuidePrompt, onBack }) {
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <button onClick={onOpenMessages} style={{ width: "100%", background: "linear-gradient(135deg, #fff0e8 0%, #fff8ef 100%)", borderRadius: 20, padding: 16,
+          boxShadow: "0 8px 18px rgba(177,102,56,0.13)", border: "1px solid #f0cdbb", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, textAlign: "left" }}>
+          <div style={{ width: 44, height: 44, borderRadius: 14, background: "#f8dcca", display: "grid", placeItems: "center", flexShrink: 0, position: "relative" }}>
+            <MessageCircle size={20} color="#b45e3b" />
+            {unreadAdminMsgs > 0 && <span aria-label={`${unreadAdminMsgs} unread member messages`} style={{ position: "absolute", top: -6, right: -6, minWidth: 18, height: 18, padding: "0 4px", borderRadius: 999, background: "#df4e56", color: "#fff", fontSize: 10, fontWeight: 850, display: "grid", placeItems: "center" }}>{unreadAdminMsgs}</span>}
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 700 }}>Member messages</div>
+            <div style={{ fontSize: 13, color: T.sub }}>{unreadAdminMsgs ? `${unreadAdminMsgs} unread message${unreadAdminMsgs === 1 ? "" : "s"} from members` : "Read and reply to messages from members"}</div>
+          </div>
+          <ChevronRight size={20} color={T.sub} />
+        </button>
         <button onClick={() => setView("members")} style={{ width: "100%", background: T.card, borderRadius: 20, padding: 16,
           boxShadow: T.soft, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, textAlign: "left" }}>
           <div style={{ width: 44, height: 44, borderRadius: 14, background: "#e9f5ee", display: "grid", placeItems: "center", flexShrink: 0 }}>
@@ -6069,9 +6081,9 @@ function Settings({ textScale, reduceMotion, responseSpeed, speechLang, uiLangua
       )}
 
       <div style={{ fontSize: 15, color: "#7055a8", fontWeight: 900, letterSpacing: 0.7, textTransform: "uppercase", margin: "22px 2px 10px" }}>Privacy</div>
-      <button type="button" onClick={onOpenMemory} style={{ width: "100%", background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, textAlign: "left", marginBottom: 14 }}>
-        <div style={{ width: 40, height: 40, borderRadius: 12, background: "#eef1fb", display: "grid", placeItems: "center", flexShrink: 0 }}><Sparkles size={18} color="#5b6dd0" /></div>
-        <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>Guide memory</div><div style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.4 }}>Review notes, sharing permissions, and the global guide-sharing setting.</div></div>
+      <button type="button" onClick={onOpenMemory} style={{ width: "100%", minHeight: 84, background: T.card, borderRadius: 18, padding: 18, boxShadow: T.soft, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, textAlign: "left", marginBottom: 14 }}>
+        <div style={{ width: 44, height: 44, borderRadius: 14, background: "#eee9f8", display: "grid", placeItems: "center", flexShrink: 0 }}><Sparkles size={20} color="#7055a8" /></div>
+        <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 15 }}>Guide memory</div><div style={{ fontSize: 13, color: T.sub, lineHeight: 1.4 }}>Review notes, sharing permissions, and the global guide-sharing setting.</div></div>
         <ChevronRight size={20} color={T.sub} />
       </button>
       <div style={{ background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, marginTop: 0 }}>
@@ -7995,7 +8007,7 @@ function RexHubTour({ voiceOn, onOpenJournal, onOpenProgram, onOpenSafety, onOpe
   );
 }
 
-function FrostedHubMenu({ open, onClose, voiceOn, onToggleVoice, authEnabled, isAdmin, unreadCount, unreadAdminMsgs, onOpenNotifications, onOpenProfile, onOpenAdmin, onOpenAdminMessages, onOpenSettings, onShare }) {
+function FrostedHubMenu({ open, onClose, voiceOn, onToggleVoice, authEnabled, isAdmin, unreadCount, unreadAdminMsgs, onOpenNotifications, onOpenProfile, onOpenAdmin, onOpenSettings, onShare }) {
   const closeRef = useRef(null);
   const panelRef = useRef(null);
   useEffect(() => {
@@ -8020,11 +8032,10 @@ function FrostedHubMenu({ open, onClose, voiceOn, onToggleVoice, authEnabled, is
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   };
   const items = [
+    isAdmin && { label: "Admin Panel", detail: unreadAdminMsgs ? <>{unreadAdminMsgs} <span>unread member message{unreadAdminMsgs === 1 ? "" : "s"}</span></> : "Hub administration", Icon: Shield, color: "#b45e3b", badge: unreadAdminMsgs, action: onOpenAdmin, cardBackground: "linear-gradient(135deg, #fff0e8 0%, #fff8ef 100%)", cardBorder: "#f0cdbb" },
     { label: voiceOn ? "Mute" : "Turn voice on", detail: voiceOn ? "Guide voice is on" : "Guide voice is off", Icon: voiceOn ? Volume2 : VolumeX, color: "#2e8578", action: onToggleVoice },
     authEnabled && { label: "Announcements", detail: unreadCount ? <>{unreadCount} <span>unread</span></> : "Updates from the Hub", Icon: Megaphone, color: "#447aa0", badge: unreadCount, action: onOpenNotifications },
     authEnabled && { label: "Profile", detail: "Your details and privacy", Icon: User, color: "#7652a6", action: onOpenProfile },
-    isAdmin && { label: "Admin Panel", detail: "Hub administration", Icon: Shield, color: T.greenDk, action: onOpenAdmin },
-    isAdmin && { label: "Member Messages", detail: unreadAdminMsgs ? <>{unreadAdminMsgs} <span>unread</span></> : "Messages from members", Icon: MessageCircle, color: "#2e8578", badge: unreadAdminMsgs, action: onOpenAdminMessages },
     { label: "Settings", detail: "Language, accessibility and preferences", Icon: SettingsIcon, color: "#657981", action: onOpenSettings },
     { label: "Share", detail: "Invite someone to the Hub", Icon: Share2, color: "#28736f", action: onShare },
   ].filter(Boolean);
@@ -8042,8 +8053,8 @@ function FrostedHubMenu({ open, onClose, voiceOn, onToggleVoice, authEnabled, is
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close menu" style={{ width: 42, height: 42, borderRadius: "50%", border: "1px solid rgba(71,110,94,0.16)", background: "rgba(255,255,255,0.72)", color: T.greenDk, cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0 }}><X size={20} /></button>
         </div>
         <nav aria-label="Hub menu" style={{ display: "grid", gap: 9 }}>
-          {items.map(({ label, detail, Icon, color, badge, action }) => (
-            <button key={label} type="button" onClick={() => go(action)} style={{ minHeight: 56, width: "100%", border: "1px solid rgba(255,255,255,0.88)", borderRadius: 17, padding: "8px 10px", background: "rgba(255,255,255,0.68)", color: T.ink, cursor: "pointer", display: "flex", alignItems: "center", gap: 11, textAlign: "left", boxShadow: "0 6px 14px rgba(39,84,67,0.08), inset 0 1px 0 rgba(255,255,255,0.82)" }}>
+          {items.map(({ label, detail, Icon, color, badge, action, cardBackground, cardBorder }) => (
+            <button key={label} type="button" onClick={() => go(action)} style={{ minHeight: 56, width: "100%", border: `1px solid ${cardBorder || "rgba(255,255,255,0.88)"}`, borderRadius: 17, padding: "8px 10px", background: cardBackground || "rgba(255,255,255,0.68)", color: T.ink, cursor: "pointer", display: "flex", alignItems: "center", gap: 11, textAlign: "left", boxShadow: "0 6px 14px rgba(39,84,67,0.08), inset 0 1px 0 rgba(255,255,255,0.82)" }}>
               <span style={{ width: 35, height: 35, borderRadius: 12, background: `${color}16`, color, display: "grid", placeItems: "center", position: "relative", flexShrink: 0 }}><Icon size={18} strokeWidth={2.25} />{badge > 0 && <span aria-label="Unread messages" style={{ position: "absolute", top: -6, right: -7, minWidth: 17, height: 17, padding: "0 4px", borderRadius: 999, background: "#df4e56", color: "#fff", fontSize: 9.5, fontWeight: 850, display: "grid", placeItems: "center", boxShadow: "0 2px 5px rgba(160,40,45,0.22)" }}>{badge}</span>}</span>
               <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", fontWeight: 850, fontSize: 14.5, color: T.ink }}>{label}</span><span style={{ display: "block", color: T.sub, fontSize: 11.5, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{detail}</span></span>
               <ChevronRight size={18} color={T.sub} aria-hidden="true" />
