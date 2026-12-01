@@ -4209,6 +4209,9 @@ function Login({ stayLoggedIn = true, onStayLoggedInChange, uiLanguage = DEFAULT
           </label>
           {err && <div style={{ color: "#c0392b", fontSize: 13, marginTop: 10, lineHeight: 1.4 }}>{err}</div>}
           {notice && <div style={{ color: T.greenDk, fontSize: 13, marginTop: 10, lineHeight: 1.4 }}>{notice}</div>}
+          {mode === "signup" && <div style={{ marginTop: 13, padding: "11px 12px", borderRadius: 14, background: "#f7fbf7", border: `1px solid ${T.line}`, color: T.sub, fontSize: 12, lineHeight: 1.45 }}>
+            Before creating your account, please read our <TermsLink /> and <PrivacyLink />.
+          </div>}
           <div style={{ marginTop: 14 }}>
             <Btn onClick={withEmail} disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}</Btn>
           </div>
