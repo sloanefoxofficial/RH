@@ -5676,19 +5676,34 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
   const [newItem, setNewItem] = useState("");
   const [selectedGuide, setSelectedGuide] = useState("juan");
   const [shareTargets, setShareTargets] = useState({});
+  const dataRef = useRef(data);
+  dataRef.current = data;
 
-  useEffect(() => setData(normalizeGuideMemoryState(memories)), [memories]);
-  const commit = (next, enabled = on) => { const clean = normalizeGuideMemoryState(next); setData(clean); onSave(clean, enabled); };
+  useEffect(() => {
+    const clean = normalizeGuideMemoryState(memories);
+    dataRef.current = clean;
+    setData(clean);
+  }, [memories]);
+  const commit = (next, enabled = on) => { const clean = normalizeGuideMemoryState(next); dataRef.current = clean; setData(clean); onSave(clean, enabled); };
   const flash = (message) => { setStatus(message); setTimeout(() => setStatus(""), 1800); };
   const notesFor = (slug) => Array.isArray(data.privateByGuide?.[slug]) ? data.privateByGuide[slug] : [];
-  const setPrivateNotes = (slug, notes) => commit({ ...data, privateByGuide: { ...data.privateByGuide, [slug]: notes } });
+  const setPrivateNotes = (slug, notes) => commit({ ...dataRef.current, privateByGuide: { ...dataRef.current.privateByGuide, [slug]: notes } });
   const addItem = () => {
     const value = newItem.trim(); if (!value) return;
-    setPrivateNotes(selectedGuide, [...notesFor(selectedGuide), value]); setNewItem(""); flash(`Saved privately for ${guideMemoryLabel(selectedGuide)}.`);
+    const currentNotes = Array.isArray(dataRef.current.privateByGuide?.[selectedGuide]) ? dataRef.current.privateByGuide[selectedGuide] : [];
+    setPrivateNotes(selectedGuide, [...currentNotes, value]); setNewItem(""); flash(`Saved privately for ${guideMemoryLabel(selectedGuide)}.`);
   };
-  const editItem = (slug, index, value) => setData((current) => ({ ...current, privateByGuide: { ...current.privateByGuide, [slug]: notesFor(slug).map((item, i) => i === index ? value : item) } }));
-  const removeItem = (slug, index) => setPrivateNotes(slug, notesFor(slug).filter((_, i) => i !== index));
-  const save = () => { commit(data); flash("Saved."); };
+  const editItem = (slug, index, value) => setData((current) => {
+    const currentNotes = Array.isArray(current.privateByGuide?.[slug]) ? current.privateByGuide[slug] : [];
+    const next = { ...current, privateByGuide: { ...current.privateByGuide, [slug]: currentNotes.map((item, i) => i === index ? value : item) } };
+    dataRef.current = next;
+    return next;
+  });
+  const removeItem = (slug, index) => {
+    const currentNotes = Array.isArray(dataRef.current.privateByGuide?.[slug]) ? dataRef.current.privateByGuide[slug] : [];
+    setPrivateNotes(slug, currentNotes.filter((_, i) => i !== index));
+  };
+  const save = () => { const clean = normalizeGuideMemoryState(dataRef.current); dataRef.current = clean; setData(clean); onSave(clean, on); flash("Saved."); };
   const toggleOn = (value) => { setOn(value); onSave(data, value); };
   const shareOnce = (source, index) => {
     const target = shareTargets[`${source}:${index}`]; if (!target) return;
