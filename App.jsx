@@ -313,7 +313,7 @@ const GUIDE_MEMORY_SLUGS = ["rex", "juan", "carlos", "mick", "lila"];
 const GUIDE_MEMORY_NAMES = { rex: "Rex", juan: "Nicolas", carlos: "Carlos", mick: "Mick", lila: "Lila" };
 
 function emptyGuideMemoryState() {
-  return { version: GUIDE_MEMORY_VERSION, privateByGuide: {}, shared: [], permissions: [], legacyReview: [] };
+  return { version: GUIDE_MEMORY_VERSION, privateByGuide: {}, guideNotesByGuide: {}, shared: [], permissions: [], legacyReview: [] };
 }
 
 function normalizeGuideMemoryState(raw) {
@@ -322,6 +322,7 @@ function normalizeGuideMemoryState(raw) {
       ...emptyGuideMemoryState(),
       ...raw,
       privateByGuide: raw.privateByGuide && typeof raw.privateByGuide === "object" ? raw.privateByGuide : {},
+      guideNotesByGuide: raw.guideNotesByGuide && typeof raw.guideNotesByGuide === "object" ? raw.guideNotesByGuide : {},
       shared: Array.isArray(raw.shared) ? raw.shared : [],
       permissions: Array.isArray(raw.permissions) ? raw.permissions : [],
       legacyReview: Array.isArray(raw.legacyReview) ? raw.legacyReview : [],
@@ -334,7 +335,10 @@ function normalizeGuideMemoryState(raw) {
 
 function guideMemoryNotes(state, targetSlug) {
   const data = normalizeGuideMemoryState(state);
-  const own = Array.isArray(data.privateByGuide?.[targetSlug]) ? data.privateByGuide[targetSlug] : [];
+  const own = [
+    ...(Array.isArray(data.privateByGuide?.[targetSlug]) ? data.privateByGuide[targetSlug] : []),
+    ...(Array.isArray(data.guideNotesByGuide?.[targetSlug]) ? data.guideNotesByGuide[targetSlug] : []),
+  ];
   const shared = data.shared.filter((item) => {
     if (!item || !item.text || (item.target && item.target !== targetSlug && item.target !== "all")) return false;
     if (item.mode === "once") return item.remaining !== 0;
@@ -343,7 +347,10 @@ function guideMemoryNotes(state, targetSlug) {
   const ongoingSources = data.permissions
     .filter((permission) => (permission?.target === targetSlug || permission?.target === "all") && permission.enabled !== false)
     .map((permission) => permission.source);
-  const permitted = ongoingSources.flatMap((source) => Array.isArray(data.privateByGuide?.[source]) ? data.privateByGuide[source] : []);
+  const permitted = ongoingSources.flatMap((source) => [
+    ...(Array.isArray(data.privateByGuide?.[source]) ? data.privateByGuide[source] : []),
+    ...(Array.isArray(data.guideNotesByGuide?.[source]) ? data.guideNotesByGuide[source] : []),
+  ]);
   return [...new Set([...own, ...shared, ...permitted])].filter(Boolean);
 }
 
@@ -1285,11 +1292,13 @@ export default function App() {
     if (!memoryOnRef.current || !slug) return;
     if (!conversation || conversation.length < 2) return;
     const state = normalizeGuideMemoryState(memoriesRef.current);
-    const existing = Array.isArray(state.privateByGuide?.[slug]) ? state.privateByGuide[slug] : [];
-    const updated = await extractMemories(existing, conversation);
+    const privateNotes = Array.isArray(state.privateByGuide?.[slug]) ? state.privateByGuide[slug] : [];
+    const guideNotes = Array.isArray(state.guideNotesByGuide?.[slug]) ? state.guideNotesByGuide[slug] : [];
+    const updated = await extractMemories([...privateNotes, ...guideNotes], conversation);
     if (updated) {
       const remainingShared = state.shared.filter((item) => !(item.mode === "once" && (item.target === slug || item.target === "all")));
-      saveMemories({ ...state, privateByGuide: { ...state.privateByGuide, [slug]: updated }, shared: remainingShared });
+      const nextGuideNotes = updated.filter((note) => !privateNotes.includes(note));
+      saveMemories({ ...state, guideNotesByGuide: { ...state.guideNotesByGuide, [slug]: nextGuideNotes }, shared: remainingShared });
     }
   }, [saveMemories]);
 
@@ -1821,6 +1830,7 @@ export default function App() {
             mode={onbMode}
             onBackToIntro={() => go("intro")}
             onSignOut={showAuth ? signOut : null}
+            onHome={!onbFromSignup ? openHubFromPlan : null}
             onDone={(result) => { const landing = Boolean(result?.createdPlan && onbFromSignup); setPlanSignupLanding(landing); setOnbFromSignup(false); go(result?.createdPlan ? "program" : onbReturn); }}
           />
         ) : screen === "hub" ? (
@@ -5707,6 +5717,11 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
   const commit = (next, enabled = on) => { const clean = normalizeGuideMemoryState(next); dataRef.current = clean; setData(clean); return onSave(clean, enabled); };
   const flash = (message) => { setStatus(message); setTimeout(() => setStatus(""), 1800); };
   const notesFor = (slug) => Array.isArray(data.privateByGuide?.[slug]) ? data.privateByGuide[slug] : [];
+  const guideNotesFor = (slug) => Array.isArray(data.guideNotesByGuide?.[slug]) ? data.guideNotesByGuide[slug] : [];
+  const removeGuideNote = (slug, index) => {
+    const currentNotes = guideNotesFor(slug);
+    commit({ ...dataRef.current, guideNotesByGuide: { ...dataRef.current.guideNotesByGuide, [slug]: currentNotes.filter((_, i) => i !== index) } });
+  };
   const setPrivateNotes = (slug, notes) => commit({ ...dataRef.current, privateByGuide: { ...dataRef.current.privateByGuide, [slug]: notes } });
   const addItem = async () => {
     const value = newItem.trim(); if (!value) return;
@@ -5751,7 +5766,7 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
       <SectionTitle>What the guides remember</SectionTitle>
       <div style={{ color: "#eaf7ef", fontSize: 15.5, fontWeight: 500, margin: "0 2px 16px", lineHeight: 1.58, textShadow: "0 1px 2px rgba(0,45,34,0.25)" }}>
         <p style={{ margin: "0 0 9px" }}><strong>How it works:</strong> Each guide keeps its own private notes by default. A guide only receives another guide's notes when you choose to share them.</p>
-        <p style={{ margin: 0 }}><strong>How to edit:</strong> Tap the note under the guide's name, change the wording, then tap <strong>Save changes</strong>. You can share one note once, allow ongoing sharing, or revoke sharing at any time. Sensitive things, such as feeling unsafe, are never saved as memories.</p>
+        <p style={{ margin: 0 }}><strong>How to edit:</strong> Your private notes can be edited below. Guides may also create their own notes from conversations; those appear in the separate guide notes area and can be removed. You can share one note once, allow ongoing sharing, or revoke sharing at any time. Sensitive things, such as feeling unsafe, are never saved as memories.</p>
       </div>
 
       <div style={{ background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, marginBottom: 14, display: "flex", alignItems: "center", gap: 12 }}>
@@ -5771,12 +5786,15 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
 
         {data.legacyReview.length > 0 && <div style={{ background: "#fff8e8", border: "1px solid #ead7a4", borderRadius: 16, padding: 14, marginBottom: 14 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Older notes need your choice</div><p style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.5, margin: "5px 0 10px" }}>These notes were created before guide privacy was separated. They are not being shown to any guide until you choose where they belong.</p>{data.legacyReview.map((item, index) => <div key={index} style={{ background: "#fff", borderRadius: 12, padding: 10, marginTop: 8 }}><div style={{ fontSize: 13, lineHeight: 1.4 }}>{item}</div><div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 8 }}><button type="button" onClick={() => commit({ ...data, legacyReview: data.legacyReview.filter((_, i) => i !== index), privateByGuide: { ...data.privateByGuide, [selectedGuide]: [...notesFor(selectedGuide), item] } })} style={{ ...smallButtonStyle, color: T.greenDk }}>Keep private with {guideMemoryLabel(selectedGuide)}</button><button type="button" onClick={() => commit({ ...data, legacyReview: data.legacyReview.filter((_, i) => i !== index), shared: [...data.shared, { id: `legacy-${Date.now()}-${index}`, source: "legacy", target: "all", text: item, mode: "ongoing" }] })} style={smallButtonStyle}>Share with all guides</button></div></div>)}</div>}
 
+        {GUIDE_MEMORY_SLUGS.some((slug) => guideNotesFor(slug).length > 0) && <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 14 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Guide-created notes</div><p style={{ color: T.sub, fontSize: 12.5, lineHeight: 1.5, margin: "5px 0 10px" }}>These notes were created automatically by a guide from your conversations. They remain private to that guide unless a sharing permission below allows another guide to use them.</p>{GUIDE_MEMORY_SLUGS.map((slug) => guideNotesFor(slug).length > 0 && <div key={slug} style={{ borderTop: `1px solid ${T.line}`, paddingTop: 9, marginTop: 9 }}><div style={{ fontWeight: 700, fontSize: 13 }}>{guideMemoryLabel(slug)}</div>{guideNotesFor(slug).map((item, index) => <div key={index} style={{ display: "flex", gap: 8, alignItems: "flex-start", borderTop: `1px solid ${T.line}`, paddingTop: 8, marginTop: 8 }}><div style={{ flex: 1, fontSize: 13, lineHeight: 1.4 }}>{item}</div><button type="button" onClick={() => removeGuideNote(slug, index)} aria-label={`Remove guide-created note from ${guideMemoryLabel(slug)}`} style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", padding: 6 }}><X size={16} /></button></div>)}</div>)}</div>}
+
         {GUIDE_MEMORY_SLUGS.map((slug) => <div key={slug} style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 800, fontSize: 14, marginBottom: 8 }}>{guideMemoryLabel(slug)} · private notes</div>{notesFor(slug).length === 0 ? <div style={{ color: T.sub, fontSize: 13 }}>No private notes yet.</div> : notesFor(slug).map((item, index) => { const key = `${slug}:${index}`; const ongoingTargets = data.permissions.filter((p) => p.source === slug && p.enabled !== false).map((p) => p.target); const target = shareTargets[key] || (ongoingTargets.length === 1 ? ongoingTargets[0] : ""); const ongoing = ongoingTargets.includes(target); return <div key={index} style={{ borderTop: `1px solid ${T.line}`, paddingTop: 9, marginTop: 9 }}><div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><textarea value={item} onChange={(e) => editItem(slug, index, e.target.value)} rows={2} aria-label={`${guideMemoryLabel(slug)} private note ${index + 1}`} style={{ flex: 1, resize: "vertical", border: "none", outline: "none", fontSize: 13.5, color: T.ink, background: "transparent", fontFamily: "inherit", lineHeight: 1.4 }} /><button onClick={() => removeItem(slug, index)} aria-label={`Remove ${guideMemoryLabel(slug)} note`} style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", padding: 6 }}><X size={16} /></button></div><div style={{ background: "#eef7ef", border: "1px solid #cde5d1", borderRadius: 10, padding: "8px 10px", marginTop: 7, color: T.greenDk, fontSize: 12, lineHeight: 1.45 }}><strong>Choose how to share:</strong> <strong>Share once</strong> gives the selected guide one use of this note. <strong>Allow ongoing</strong> can give All guides access or keep access limited to one selected guide until you revoke permission.</div><div style={{ display: "flex", gap: 7, alignItems: "center", flexWrap: "wrap", marginTop: 7 }}><select value={target} onChange={(e) => setShareTargets((current) => ({ ...current, [key]: e.target.value }))} aria-label={`Choose who can receive ${guideMemoryLabel(slug)} note`} style={{ ...inputStyle, flex: 1, minWidth: 130, padding: "7px 9px", fontSize: 12 }}><option value="">Choose a guide…</option><option value="all">All guides</option>{GUIDE_MEMORY_SLUGS.filter((other) => other !== slug).map((other) => <option key={other} value={other}>{guideMemoryLabel(other)}</option>)}</select><button type="button" disabled={!target} onClick={() => shareOnce(slug, index)} aria-label={`Share ${guideMemoryLabel(slug)} note once for one use`} title="One use only" style={{ ...smallButtonStyle, color: "#315f9a", borderColor: "#b9cde7" }}>Share once · one use</button><button type="button" disabled={!target} onClick={() => togglePermission(slug, target)} aria-label={ongoing ? `Revoke ongoing access to ${target === "all" ? "all guides" : guideMemoryLabel(slug)} note` : `Allow ongoing access to ${target === "all" ? "all guides" : guideMemoryLabel(slug)} note`} aria-pressed={ongoing} title={ongoing ? "Ongoing access is on — tap to revoke" : "Until revoked"} style={{ ...smallButtonStyle, background: ongoing ? T.green : "#fff", color: ongoing ? "#fff" : T.greenDk, borderColor: ongoing ? T.green : "#b9d8c1", boxShadow: ongoing ? `0 0 0 2px ${T.green}33` : "none" }}>{ongoing ? "✓ Ongoing access ON · revoke" : "Allow ongoing · until revoked"}</button></div></div>})}</div>)}
 
+        {(data.shared.length > 0 || data.permissions.length > 0) && <div style={{ color: T.greenDk, fontWeight: 800, fontSize: 14, margin: "16px 2px 8px" }}>Sharing permissions</div>}
         {data.shared.length > 0 && <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Shared notes</div>{data.shared.map((item) => <div key={item.id} style={{ display: "flex", gap: 8, alignItems: "center", borderTop: `1px solid ${T.line}`, padding: "9px 0 0", marginTop: 9 }}><div style={{ flex: 1, fontSize: 13, lineHeight: 1.4 }}>{item.text}<div style={{ color: T.sub, fontSize: 11.5, marginTop: 3 }}>{item.mode === "once" ? "One-time share" : "Shared until removed"} · {item.target === "all" ? "All guides" : guideMemoryLabel(item.target)}</div></div><button type="button" onClick={() => revokeShared(item.id)} style={smallButtonStyle}>Remove</button></div>)}</div>}
         {data.permissions.length > 0 && <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Ongoing permissions</div>{data.permissions.filter((p) => p.enabled !== false).map((p) => <div key={`${p.source}-${p.target}`} style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", borderTop: `1px solid ${T.line}`, paddingTop: 9, marginTop: 9, fontSize: 13 }}> <span>{p.target === "all" ? "All guides" : guideMemoryLabel(p.target)} may use relevant notes from {guideMemoryLabel(p.source)}</span><button type="button" onClick={() => togglePermission(p.source, p.target)} style={smallButtonStyle}>Revoke</button></div>)}</div>}
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}><Btn onClick={save} style={{ width: 150, height: 46 }}>Save changes</Btn><span style={{ fontSize: 12.5, color: status === "Saved." ? T.greenDk : T.sub }}>{status}</span></div>
-        {Boolean(Object.values(data.privateByGuide).some((items) => Array.isArray(items) && items.length) || data.shared.length || data.permissions.length) && <button onClick={() => setConfirmClear(true)} style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", fontSize: 13, textDecoration: "underline" }}>Clear everything the guides remember</button>}
+        {Boolean(Object.values(data.privateByGuide).some((items) => Array.isArray(items) && items.length) || Object.values(data.guideNotesByGuide || {}).some((items) => Array.isArray(items) && items.length) || data.shared.length || data.permissions.length) && <button onClick={() => setConfirmClear(true)} style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", fontSize: 13, textDecoration: "underline" }}>Clear everything the guides remember</button>}
       </>}
 
       {confirmClear && <div style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(44,42,51,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}><div className="rh-in" style={{ width: "100%", maxWidth: 360, background: T.card, borderRadius: 22, boxShadow: T.lift, padding: "22px 20px", textAlign: "center" }}><div style={{ fontWeight: 800, fontSize: 18, marginBottom: 8 }}>Clear all memories?</div><p style={{ fontSize: 14, color: T.sub, lineHeight: 1.5, margin: "0 0 18px" }}>This removes private notes, shared notes, permissions, and older notes waiting for your decision. This can't be undone.</p><button onClick={clearAll} style={{ width: "100%", background: "#e5484d", color: "#fff", border: "none", borderRadius: 14, padding: "13px", fontSize: 15, fontWeight: 700, cursor: "pointer", marginBottom: 10 }}>Yes, clear it all</button><button onClick={() => setConfirmClear(false)} style={{ width: "100%", background: "#fff", color: T.ink, border: `1px solid ${T.line}`, borderRadius: 14, padding: "13px", fontSize: 15, fontWeight: 600, cursor: "pointer" }}>Cancel</button></div></div>}
@@ -6713,7 +6731,7 @@ const CARLOS_QUOTES = [
   `Aristotle said: “We become just by doing just acts, temperate by doing temperate acts, brave by doing brave acts.” You don't wait to be strong — you become strong by acting strong.`,
 ];
 
-function PlanBuilding({ voiceOn, speechLang = __speechLang }) {
+function PlanBuilding({ voiceOn, speechLang = __speechLang, onSignOut, onHome }) {
   const [i, setI] = useState(0);
   const [quoteI, setQuoteI] = useState(0);
   const buildingText = "Thanks for sharing all that. I'm putting together a plan shaped just for you — this can take a minute or two, so hang tight while I work through it. Once it's ready, you can ask me about any week right from the plan page, or come and talk to me in Your Guides whenever you like.";
@@ -6760,12 +6778,16 @@ function PlanBuilding({ voiceOn, speechLang = __speechLang }) {
           <div style={{ display: "flex", alignItems: "center", gap: 7, color: T.greenDk, fontSize: 11, fontWeight: 900, letterSpacing: 0.8, textTransform: "uppercase", marginBottom: 7 }}><MessageCircle size={14} /> A thought from Carlos</div>
           <div style={{ fontSize: 14, color: T.ink, lineHeight: 1.55, fontStyle: "italic" }}>“{CARLOS_QUOTES[quoteI]}”</div>
         </div>
+        {(onSignOut || onHome) && <div style={{ display: "flex", justifyContent: "center", gap: 14, flexWrap: "wrap", marginTop: 16, paddingBottom: 8 }}>
+          {onSignOut && <button type="button" onClick={onSignOut} style={{ background: "none", border: "none", color: T.sub, fontWeight: 600, fontSize: 13, cursor: "pointer" }}><LogOut size={15} style={{ verticalAlign: "-3px", marginRight: 5 }} />Back to login</button>}
+          {onHome && <button type="button" onClick={onHome} style={{ background: "none", border: "none", color: T.green, fontWeight: 700, fontSize: 13, cursor: "pointer" }}><Home size={15} style={{ verticalAlign: "-3px", marginRight: 5 }} />Home</button>}
+        </div>}
       </div>
     </>
   );
 }
 
-function Onboarding({ profile, saveProfile, saveAnswers, persistCampfireAccess, answers, savePlan, voiceOn, speechLang = __speechLang, mode = "full", onBackToIntro, onSignOut, onDone }) {
+function Onboarding({ profile, saveProfile, saveAnswers, persistCampfireAccess, answers, savePlan, voiceOn, speechLang = __speechLang, mode = "full", onBackToIntro, onSignOut, onHome, onDone }) {
   const QS = mode === "short" ? QUESTIONS.filter((x) => SHORT_KEYS.includes(x.key)) : QUESTIONS;
   const [i, setI] = useState(0);
   const [local, setLocal] = useState(answers || {});
@@ -6880,7 +6902,7 @@ Respond with ONLY valid JSON, no markdown fences, exactly this shape:
     onDone({ createdPlan: true });
   };
 
-  if (building) return <PlanBuilding voiceOn={voiceOn} speechLang={speechLang} />;
+  if (building) return <PlanBuilding voiceOn={voiceOn} speechLang={speechLang} onSignOut={onSignOut} onHome={onHome} />;
 
   if (safetyPanel) {
     return (
@@ -6920,7 +6942,7 @@ Respond with ONLY valid JSON, no markdown fences, exactly this shape:
       </div>
       <Portrait src={IMG.juan} name="Nicolas" size={168} speaking={speaking} tint={CHARS.juan.tint} />
       <Bubble>{q.q}</Bubble>
-      {i === 0 && (onBackToIntro || onSignOut) && (
+      {i === 0 && onBackToIntro && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, flexWrap: "wrap", marginBottom: 6 }}>
           {onBackToIntro && (
             <button onClick={() => { stop(); onBackToIntro(); }} style={{ display: "inline-flex", alignItems: "center", gap: 6,
@@ -6928,12 +6950,7 @@ Respond with ONLY valid JSON, no markdown fences, exactly this shape:
               <ArrowLeft size={15} /> Watch Rex's welcome again
             </button>
           )}
-          {onSignOut && (
-            <button onClick={() => { stop(); onSignOut(); }} style={{ display: "inline-flex", alignItems: "center", gap: 6,
-              background: "none", border: "none", color: T.sub, fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
-              <LogOut size={15} /> Sign out
-            </button>
-          )}
+
         </div>
       )}
 
@@ -6989,6 +7006,10 @@ Respond with ONLY valid JSON, no markdown fences, exactly this shape:
       <Btn kind="ghost" onClick={() => { stop(); i > 0 ? setI(i - 1) : null; }} style={{ marginTop: 10 }}>
         {i > 0 ? "← Back" : ""}
       </Btn>
+      {(onSignOut || onHome) && <div style={{ display: "flex", justifyContent: "center", gap: 16, flexWrap: "wrap", marginTop: 22, paddingTop: 12, borderTop: `1px solid ${T.line}` }}>
+        {onSignOut && <button type="button" onClick={() => { stop(); onSignOut(); }} style={{ background: "none", border: "none", color: T.sub, fontWeight: 600, fontSize: 13, cursor: "pointer" }}><LogOut size={15} style={{ verticalAlign: "-3px", marginRight: 5 }} />Back to login</button>}
+        {onHome && <button type="button" onClick={() => { stop(); onHome(); }} style={{ background: "none", border: "none", color: T.green, fontWeight: 700, fontSize: 13, cursor: "pointer" }}><Home size={15} style={{ verticalAlign: "-3px", marginRight: 5 }} />Home</button>}
+      </div>}
     </>
   );
 }
