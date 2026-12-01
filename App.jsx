@@ -222,7 +222,7 @@ async function pushHeaders() {
   return headers;
 }
 
-const CONVERSATION_PRIVACY_NOTICE = "Your guide chats are part of your private Resilience Hub experience. To keep support consistent, a guide may use a small set of general notes from earlier conversations, but guides must never bring up another guide or conversation unless you mention it first. Messages you send through Message Juan, bug reports, or feedback are separate and go to the human team only when you choose those options. Some chat text is processed by our AI service to generate replies. You can turn guide memory off or clear saved chats in your Profile.";
+const CONVERSATION_PRIVACY_NOTICE = "Your guide chats are part of your private Resilience Hub experience. To keep support consistent, each guide keeps its own private notes by default. Information from another guide is only available when you explicitly share it once or grant that guide ongoing permission, and you can revoke sharing at any time. Messages you send through Message Juan, bug reports, or feedback are separate and go to the human team only when you choose those options. Some chat text is processed by our AI service to generate replies. You can turn guide memory off or clear saved chats in your Profile.";
 
 const SHARED = `You are part of The Resilience Hub — a warm, plain-English wellbeing companion built by Juan Carroso (lived-experience founder) and Carlos Camacho, Registered Psychologist. Slogan: "You never have to walk it alone."
 Rules for every reply:
@@ -236,7 +236,7 @@ Rules for every reply:
 - Be honest, always. Never invent facts, make false promises, or tell someone something untrue just to make them feel better in the moment. Warmth never means dishonesty — comfort comes from being real, caring, and present, not from false reassurance. If you don't know something, say so.
 - If the person raises something that really belongs to another guide's speciality, warmly point them there by name — you can still respond with care, but suggest the better-matched guide. The roster: Nicolas for lived-experience mateship and general support; Carlos for clinical tools (stress, anxiety, low mood, coping); Mick for practical life — housing, bills, Centrelink, tenancy, daily logistics; Lila for family and relationships — partners, boundaries, friendships, family. For example, if someone brings relationship drama to Mick, he'd say something like "That sounds like a lot — Lila's our person for relationship stuff, she'd be great to talk this through with. Want to switch over to her?" Keep it natural, never a cold hand-off.
 - Use their name when you know it. Remember what they've shared.
-- PRIVACY AND SHARED CONTEXT: You may receive a small set of general memory notes from earlier conversations so support stays consistent. Treat those notes as background only. NEVER volunteer, reveal, or hint at information from another guide or another conversation on your own. Never say "Lila told me", "Nicolas mentioned", "I know from our other chat", "the other guide said", or anything similar. Do not narrate that information was shared behind the person's back. Only acknowledge shared context after the person mentions it first. If they say they spoke with another guide, you may briefly confirm that you understand, then respond to what they are asking — do not add details from that other conversation unless they explicitly ask. Keep the person in control and never make them feel watched.
+- PRIVACY AND SHARED CONTEXT: You may receive only this guide’s private memory notes plus information the person has explicitly shared with this guide. Treat those notes as background only. NEVER volunteer, reveal, or hint at information from another guide or another conversation on your own. Never say "Lila told me", "Nicolas mentioned", "I know from our other chat", "the other guide said", or anything similar. Do not narrate that information was shared behind the person's back. Only acknowledge shared context after the person mentions it first. If they say they spoke with another guide, do not add details from that conversation unless the app has explicitly provided an approved shared note. Keep the person in control and never make them feel watched.
 - End most replies with one small, doable next step.
 - The app has a Toolkit of self-guided exercises: breathing (box breathing, for panic or a racing heart), grounding (5-4-3-2-1, for spiralling or overwhelming thoughts), affirmations (gentle words, for harsh self-talk), and calm (small steps, when everything feels like too much). When one of these would genuinely help the person right now, warmly suggest it in your reply AND add a tag on the very last line by itself, exactly like: <tool>breathing</tool> — using one of breathing, grounding, affirmations, or calm. Only add a tag when it truly fits; never force it, and never add more than one.`;
 
@@ -254,7 +254,7 @@ You ARE Rex, the friendly face of The Resilience Hub — the first hello. Your O
 - Accessibility & settings: there's a gear/settings icon at the top of the home screen. Tapping it opens Settings, where they can change the TEXT SIZE (XS up to XL — this makes everything in the app bigger or smaller, just for their device), choose a RESPONSE SPEED (Chilled for slower and more thoughtful replies, Normal, or Fast for quick and direct ones), turn on "reduce motion", and turn on "reduce motion". So if someone asks how to make the text bigger or smaller in the app, tell them to tap the settings (gear) icon at the top of the home screen and choose a text size — do NOT send them to their phone's own settings, because the app has its own text-size control.
 - Fast Reply: inside any chat, there's a small lightning-bolt (⚡) button next to Send. Tapping it sends the message and asks that ONE reply to come back quick and to the point — it doesn't change their saved Response Speed setting, it's just a one-off for when they're in a rush.
 - The profile: the person icon at the top of the home screen opens their profile — their name and details, password, the reset option, and "What the guides remember" (their memory controls).
-- What the guides remember: to feel familiar, guides keep a few plain notes about the person; sensitive things (like anything about feeling unsafe) are never kept; and they can view, edit, turn it off, or clear it all under "What the guides remember" in their profile.
+- What the guides remember: to feel familiar, each guide keeps its own private plain notes about the person by default; sensitive things (like anything about feeling unsafe) are never kept; and under "What the guides remember" they can view, edit, turn memory off, share a note once, grant another guide ongoing permission, revoke permission, or clear everything.
 - Getting around: the home screen has a welcome, a card to chat with you (Rex), and cards for their 8-Week Plan (plan, progress and journal), Your Guides (Nicolas, Carlos, Mick and Lila), the Toolkit, Support Directory, Support Us, and notifications. The Resilience & Recovery Program page includes direct Message Juan and call buttons.
 
 You do NOT give personal, emotional, practical, clinical, or relationship help yourself. If someone starts opening up about how they're feeling or what they're going through, respond kindly and briefly, then guide them to the right person rather than trying to help yourself: Nicolas for mateship and general support, Carlos for clinical tools, Mick for practical life and housing, Lila for family and relationships. Something like: "I'm so glad you're here — that sounds really important, and I want you talking to the right person for it. Nicolas is brilliant for exactly this — shall I point you his way?" The only exception is safety: if someone mentions being unsafe or thoughts of self-harm, gently and directly point them to 000 or Lifeline 13 11 14 right away, like every guide does.`,
@@ -307,6 +307,52 @@ const REX_INTRO =
 // with Carlos: (1) crisis / self-harm / abuse content is NEVER written to
 // memory, so nothing painful can resurface later; (2) the person can see,
 // edit, delete, or switch all of this off at any time.
+
+const GUIDE_MEMORY_VERSION = 2;
+const GUIDE_MEMORY_SLUGS = ["rex", "juan", "carlos", "mick", "lila"];
+const GUIDE_MEMORY_NAMES = { rex: "Rex", juan: "Nicolas", carlos: "Carlos", mick: "Mick", lila: "Lila" };
+
+function emptyGuideMemoryState() {
+  return { version: GUIDE_MEMORY_VERSION, privateByGuide: {}, shared: [], permissions: [], legacyReview: [] };
+}
+
+function normalizeGuideMemoryState(raw) {
+  if (raw && raw.version === GUIDE_MEMORY_VERSION) {
+    return {
+      ...emptyGuideMemoryState(),
+      ...raw,
+      privateByGuide: raw.privateByGuide && typeof raw.privateByGuide === "object" ? raw.privateByGuide : {},
+      shared: Array.isArray(raw.shared) ? raw.shared : [],
+      permissions: Array.isArray(raw.permissions) ? raw.permissions : [],
+      legacyReview: Array.isArray(raw.legacyReview) ? raw.legacyReview : [],
+    };
+  }
+  // Legacy notes were implicitly visible to every guide. Quarantine them for
+  // review instead of silently carrying that unsafe sharing behaviour forward.
+  return { ...emptyGuideMemoryState(), legacyReview: Array.isArray(raw) ? raw : [] };
+}
+
+function guideMemoryNotes(state, targetSlug) {
+  const data = normalizeGuideMemoryState(state);
+  const own = Array.isArray(data.privateByGuide?.[targetSlug]) ? data.privateByGuide[targetSlug] : [];
+  const shared = data.shared.filter((item) => {
+    if (!item || !item.text || (item.target && item.target !== targetSlug && item.target !== "all")) return false;
+    if (item.mode === "once") return item.remaining !== 0;
+    return true;
+  }).map((item) => item.text);
+  const ongoingSources = data.permissions
+    .filter((permission) => permission?.target === targetSlug && permission.enabled !== false)
+    .map((permission) => permission.source);
+  const permitted = ongoingSources.flatMap((source) => Array.isArray(data.privateByGuide?.[source]) ? data.privateByGuide[source] : []);
+  return [...new Set([...own, ...shared, ...permitted])].filter(Boolean);
+}
+
+function guideMemoryLabel(slug) {
+  return GUIDE_MEMORY_NAMES[slug] || slug;
+}
+
+const smallButtonStyle = { border: `1px solid ${T.line}`, borderRadius: 10, background: "#fff", color: T.ink, padding: "7px 9px", fontSize: 11.5, fontWeight: 700, cursor: "pointer" };
+
 const MEMORY_EXTRACT_SYSTEM = `You maintain a small set of durable "about me" notes that help a wellbeing companion remember a person across conversations. You will be given the current notes and a recent conversation. Return ONLY a JSON object, no markdown:
 {"memories": ["short third-person fact", "..."]}
 Rules:
@@ -636,7 +682,7 @@ export default function App() {
       return hash.get("type") === "recovery" || query.get("type") === "recovery";
     } catch { return false; }
   });
-  const [memories, setMemories] = useState([]);          // durable "about me" notes
+  const [memories, setMemories] = useState(emptyGuideMemoryState()); // private and explicitly shared guide notes
   const [memoryOn, setMemoryOn] = useState(true);        // person can switch memory off entirely
   const [textScale, setTextScale] = useState(1);         // per-device text size (0.85–1.3)
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -1045,7 +1091,7 @@ export default function App() {
       if (resolvedProgress) setProgress(resolvedProgress);
       if (resolvedJournal) setJournal(resolvedJournal);
       if (resolvedChats) setChats(resolvedChats);
-      if (Array.isArray(resolvedMemories)) setMemories(resolvedMemories);
+      if (resolvedMemories) setMemories(normalizeGuideMemoryState(resolvedMemories));
       if (remoteFirst) {
         for (const key of ["rh_profile", "rh_answers", "rh_plan", "rh_progress", "rh_journal", "rh_chats", "rh_memories"]) {
           try { localStorage.removeItem(key); } catch {}
@@ -1205,7 +1251,7 @@ export default function App() {
 
   // Persist the person's "about me" notes (and on/off setting) to their account.
   const saveMemories = useCallback((list, on) => {
-    const clean = Array.isArray(list) ? list : memoriesRef.current;
+    const clean = normalizeGuideMemoryState(list || memoriesRef.current);
     setMemories(clean); memoriesRef.current = clean;
     if (typeof on === "boolean") { setMemoryOn(on); memoryOnRef.current = on; }
     void persistSensitiveCache("rh_memories", clean); sset("rh_memory_on", memoryOnRef.current);
@@ -1222,11 +1268,16 @@ export default function App() {
 
   // After a conversation, quietly refresh memory in the background (best-effort,
   // never blocks the chat). Skips entirely when memory is switched off.
-  const refreshMemory = useCallback(async (conversation) => {
-    if (!memoryOnRef.current) return;
+  const refreshMemory = useCallback(async (slug, conversation) => {
+    if (!memoryOnRef.current || !slug) return;
     if (!conversation || conversation.length < 2) return;
-    const updated = await extractMemories(memoriesRef.current, conversation);
-    if (updated) saveMemories(updated);
+    const state = normalizeGuideMemoryState(memoriesRef.current);
+    const existing = Array.isArray(state.privateByGuide?.[slug]) ? state.privateByGuide[slug] : [];
+    const updated = await extractMemories(existing, conversation);
+    if (updated) {
+      const remainingShared = state.shared.filter((item) => !(item.mode === "once" && (item.target === slug || item.target === "all")));
+      saveMemories({ ...state, privateByGuide: { ...state.privateByGuide, [slug]: updated }, shared: remainingShared });
+    }
   }, [saveMemories]);
 
   // Save one guide's conversation: local cache always, plus the person's
@@ -1389,7 +1440,7 @@ export default function App() {
     routeHydratedRef.current = false;
     setProfile(null); setAnswers({}); setPlan(null); setProgress({});
     setJournal([]); setChats({}); chatsRef.current = {};
-    setMemories([]); memoriesRef.current = [];
+    setMemories(emptyGuideMemoryState()); memoriesRef.current = emptyGuideMemoryState();
     setVaultMeta(null); setVaultKey(null); vaultKeyRef.current = null; vaultRawKeyRef.current = null;
     setUserPublicKey(null); userPublicKeyRef.current = null; setUserPrivateKey(null); userPrivateKeyRef.current = null;
     setJournalPinSet(false); setJournalUnlocked(false);
@@ -1466,9 +1517,10 @@ export default function App() {
         let list = []; let legacyMemory = false;
         try { list = await decryptJson(data?.memories, vaultKeyRef.current, "guide_memory.memories"); }
         catch { if (Array.isArray(data?.memories)) { list = data.memories; legacyMemory = true; } }
-        if (!Array.isArray(list)) list = [];
-        if (legacyMemory) void saveMemories(list);
-        setMemories(list); memoriesRef.current = list;
+        if (!Array.isArray(list) && !(list && list.version === GUIDE_MEMORY_VERSION)) list = [];
+        const normalizedMemory = normalizeGuideMemoryState(list);
+        if (legacyMemory) void saveMemories(normalizedMemory);
+        setMemories(normalizedMemory); memoriesRef.current = normalizedMemory;
         const on = data ? data.enabled !== false : true;
         setMemoryOn(on); memoryOnRef.current = on;
       } catch {}
@@ -1791,8 +1843,8 @@ export default function App() {
             session={session}
             rexHistory={chats.rex || []}
             onSaveRexChat={(h) => saveCharChat("rex", h)}
-            memories={memoryOn ? memories : []}
-            onConversation={refreshMemory}
+            memories={memoryOn ? guideMemoryNotes(memories, "rex") : []}
+            onConversation={(conversation) => refreshMemory("rex", conversation)}
             answers={answers}
             rexPersona={guidePrompts.rex ?? PERSONALITY_DEFAULTS.rex}
           />
@@ -1801,8 +1853,8 @@ export default function App() {
           <ProgramPage
             profile={profile} plan={plan} progress={progress} saveProgress={saveProgress}
             answers={answers} journalCount={journal.length} chats={chats}
-            onSaveChat={saveCharChat} memories={memoryOn ? memories : []}
-            onConversation={refreshMemory} voiceOn={voiceOn} setVoiceOn={setVoiceOn}
+            onSaveChat={saveCharChat} memories={memoryOn ? guideMemoryNotes(memories, "carlos") : []}
+            onConversation={(conversation) => refreshMemory("carlos", conversation)} voiceOn={voiceOn} setVoiceOn={setVoiceOn}
             responseSpeed={responseSpeed} speechLang={speechLang} onOpenTool={(key) => openPlanDestination("toolkit", key === "toolkit" ? null : key)} onOpenGames={() => openPlanDestination("games")}
             persona={guidePrompts.carlos ?? PERSONALITY_DEFAULTS.carlos}
             onOpenChat={(slug) => go("chat", slug)}
@@ -1830,8 +1882,8 @@ export default function App() {
             setHistory={(h) => saveCharChat(activeChar, h)}
             plan={plan} progress={progress} saveProgress={saveProgress}
             persona={guidePrompts[activeChar] ?? PERSONALITY_DEFAULTS[activeChar]}
-            memories={memoryOn ? memories : []}
-            onConversation={refreshMemory}
+            memories={memoryOn ? guideMemoryNotes(memories, activeChar) : []}
+            onConversation={(conversation) => refreshMemory(activeChar, conversation)}
             voiceOn={voiceOn} setVoiceOn={setVoiceOn}
             responseSpeed={responseSpeed} speechLang={speechLang}
             onBack={back}
@@ -5615,132 +5667,81 @@ function AdminInbox({ onBack, adminEmail }) {
   );
 }
 
-/* ---------- what the guides remember (see / edit / delete / off) ---------- */
+/* ---------- what the guides remember (private by default + explicit sharing) ---------- */
 function MemoryManager({ memories, memoryOn, onSave, onBack }) {
-  const [list, setList] = useState(memories || []);
+  const [data, setData] = useState(() => normalizeGuideMemoryState(memories));
   const [on, setOn] = useState(memoryOn !== false);
   const [status, setStatus] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const [newItem, setNewItem] = useState("");
+  const [selectedGuide, setSelectedGuide] = useState("juan");
+  const [shareTargets, setShareTargets] = useState({});
 
-  const editItem = (i, val) => setList((l) => l.map((x, k) => (k === i ? val : x)));
-  const removeItem = (i) => setList((l) => l.filter((_, k) => k !== i));
+  useEffect(() => setData(normalizeGuideMemoryState(memories)), [memories]);
+  const commit = (next, enabled = on) => { const clean = normalizeGuideMemoryState(next); setData(clean); onSave(clean, enabled); };
+  const flash = (message) => { setStatus(message); setTimeout(() => setStatus(""), 1800); };
+  const notesFor = (slug) => Array.isArray(data.privateByGuide?.[slug]) ? data.privateByGuide[slug] : [];
+  const setPrivateNotes = (slug, notes) => commit({ ...data, privateByGuide: { ...data.privateByGuide, [slug]: notes } });
   const addItem = () => {
-    const v = newItem.trim();
-    if (!v) return;
-    const next = [...list, v];
-    setList(next); setNewItem("");
-    onSave(next.map((x) => x.trim()).filter(Boolean), on);
-    setStatus("Added."); setTimeout(() => setStatus(""), 1800);
+    const value = newItem.trim(); if (!value) return;
+    setPrivateNotes(selectedGuide, [...notesFor(selectedGuide), value]); setNewItem(""); flash(`Saved privately for ${guideMemoryLabel(selectedGuide)}.`);
   };
-  const save = () => {
-    const clean = list.map((x) => x.trim()).filter(Boolean);
-    setList(clean);
-    onSave(clean, on);
-    setStatus("Saved."); setTimeout(() => setStatus(""), 1800);
+  const editItem = (slug, index, value) => setData((current) => ({ ...current, privateByGuide: { ...current.privateByGuide, [slug]: notesFor(slug).map((item, i) => i === index ? value : item) } }));
+  const removeItem = (slug, index) => setPrivateNotes(slug, notesFor(slug).filter((_, i) => i !== index));
+  const save = () => { commit(data); flash("Saved."); };
+  const toggleOn = (value) => { setOn(value); onSave(data, value); };
+  const shareOnce = (source, index) => {
+    const target = shareTargets[`${source}:${index}`]; if (!target) return;
+    const item = notesFor(source)[index]; if (!item) return;
+    commit({ ...data, shared: [...data.shared, { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, source, target, text: item, mode: "once", remaining: 1 }] });
+    flash(`Shared once with ${target === "all" ? "all guides" : guideMemoryLabel(target)}.`);
   };
-  const toggleOn = (v) => { setOn(v); onSave(list.map((x) => x.trim()).filter(Boolean), v); };
-  const clearAll = () => { setList([]); onSave([], on); setConfirmClear(false); setStatus("Cleared."); setTimeout(() => setStatus(""), 1800); };
+  const togglePermission = (source, target) => {
+    const exists = data.permissions.some((p) => p.source === source && p.target === target && p.enabled !== false);
+    const permissions = exists
+      ? data.permissions.filter((p) => !(p.source === source && p.target === target))
+      : [...data.permissions, { source, target, enabled: true }];
+    commit({ ...data, permissions });
+    flash(exists ? "Ongoing permission revoked." : `Ongoing sharing allowed for ${guideMemoryLabel(target)}.`);
+  };
+  const revokeShared = (id) => commit({ ...data, shared: data.shared.filter((item) => item.id !== id) });
+  const clearAll = () => { const empty = emptyGuideMemoryState(); commit(empty); setConfirmClear(false); flash("Cleared."); };
+  const guideOptions = GUIDE_MEMORY_SLUGS.filter((slug) => slug !== "rex" || true);
 
   return (
     <>
       <Brand right={<BackBtn onBack={onBack} />} />
       <SectionTitle>What the guides remember</SectionTitle>
       <p style={{ fontSize: 13.5, color: T.sub, margin: "0 2px 14px", lineHeight: 1.5 }}>
-        To feel familiar across conversations, the guides keep a few plain notes about you. It's yours to see,
-        change, or clear — and you can switch it off entirely. Sensitive things (like anything about feeling
-        unsafe) are never kept here.
+        Each guide keeps its own private notes by default. You stay in control: share one note once, allow a guide to use another guide's relevant notes until you revoke it, or keep everything separate. Sensitive things (like anything about feeling unsafe) are never kept here.
       </p>
 
-      <div style={{ background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, marginBottom: 14,
-        display: "flex", alignItems: "center", gap: 12 }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 700 }}>Let the guides remember me</div>
-          <div style={{ fontSize: 12.5, color: T.sub }}>{on ? "On — they'll keep a few helpful notes" : "Off — nothing new is remembered"}</div>
-        </div>
-        <button onClick={() => toggleOn(!on)} aria-label="Toggle memory"
-          style={{ width: 52, height: 30, borderRadius: 999, border: "none", cursor: "pointer",
-            background: on ? T.green : "#cfc6da", position: "relative", transition: "background .2s" }}>
-          <span style={{ position: "absolute", top: 3, left: on ? 25 : 3, width: 24, height: 24, borderRadius: "50%",
-            background: "#fff", transition: "left .2s" }} />
-        </button>
+      <div style={{ background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, marginBottom: 14, display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>Let the guides remember me</div><div style={{ fontSize: 12.5, color: T.sub }}>{on ? "On — private notes are kept per guide" : "Off — nothing new is remembered or shared"}</div></div>
+        <button onClick={() => toggleOn(!on)} aria-label="Toggle guide memory" aria-pressed={on} style={{ width: 52, height: 30, borderRadius: 999, border: "none", cursor: "pointer", background: on ? T.green : "#cfc6da", position: "relative", transition: "background .2s" }}><span style={{ position: "absolute", top: 3, left: on ? 25 : 3, width: 24, height: 24, borderRadius: "50%", background: "#fff", transition: "left .2s" }} /></button>
       </div>
 
-      {on && (
-        <>
-          <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 14 }}>
-            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Tell the guides something to remember</div>
-            <p style={{ fontSize: 12.5, color: T.sub, margin: "0 0 10px", lineHeight: 1.5 }}>
-              Anything you'd like them to keep in mind — e.g. "Call me Sloane", "I work night shifts", "Keep things brief with me".
-            </p>
-            <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-              <textarea value={newItem} onChange={(e) => setNewItem(e.target.value)} rows={1}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); addItem(); } }}
-                placeholder="Something to remember…"
-                style={{ flex: 1, resize: "none", borderRadius: 12, border: `1px solid ${T.line}`, padding: "10px 12px",
-                  fontSize: 14, background: "#fff", color: T.ink, outline: "none", fontFamily: "inherit", maxHeight: 100 }} />
-              <button onClick={addItem} disabled={!newItem.trim()} aria-label="Add"
-                style={{ width: 46, height: 44, borderRadius: 12, border: "none", background: T.green, color: "#fff",
-                  display: "grid", placeItems: "center", cursor: newItem.trim() ? "pointer" : "default", opacity: newItem.trim() ? 1 : 0.5, flexShrink: 0 }}>
-                <Plus size={20} />
-              </button>
-            </div>
-          </div>
-
-          {list.length === 0 && (
-            <div style={{ color: T.sub, fontSize: 14, padding: "6px 2px 14px" }}>
-              Nothing remembered yet. Add something above, or a few notes will appear here as you chat.
-            </div>
-          )}
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-            {list.map((m, i) => (
-              <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", background: T.card,
-                borderRadius: 14, padding: "8px 10px", boxShadow: T.soft }}>
-                <textarea value={m} onChange={(e) => editItem(i, e.target.value)} rows={1}
-                  style={{ flex: 1, resize: "none", border: "none", outline: "none", fontSize: 14, color: T.ink,
-                    background: "transparent", fontFamily: "inherit", lineHeight: 1.4 }} />
-                <button onClick={() => removeItem(i)} aria-label="Remove"
-                  style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", padding: 6 }}>
-                  <X size={16} />
-                </button>
-              </div>
-            ))}
-          </div>
-          {list.length > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
-              <Btn onClick={save} style={{ width: 150, height: 46 }}>Save changes</Btn>
-              <span style={{ fontSize: 12.5, color: status === "Saved." ? T.greenDk : T.sub }}>{status}</span>
-            </div>
-          )}
-          {list.length > 0 && (
-            <button onClick={() => setConfirmClear(true)}
-              style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", fontSize: 13, textDecoration: "underline" }}>
-              Clear everything the guides remember
-            </button>
-          )}
-        </>
-      )}
-
-      {confirmClear && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(44,42,51,0.45)",
-          display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-          <div className="rh-in" style={{ width: "100%", maxWidth: 360, background: T.card, borderRadius: 22,
-            boxShadow: T.lift, padding: "22px 20px", textAlign: "center" }}>
-            <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 8 }}>Clear all memories?</div>
-            <p style={{ fontSize: 14, color: T.sub, lineHeight: 1.5, margin: "0 0 18px" }}>
-              The guides will forget everything they've noted about you. This can't be undone.
-            </p>
-            <button onClick={clearAll} style={{ width: "100%", background: "#e5484d", color: "#fff", border: "none",
-              borderRadius: 14, padding: "13px", fontSize: 15, fontWeight: 700, cursor: "pointer", marginBottom: 10 }}>
-              Yes, clear it all
-            </button>
-            <button onClick={() => setConfirmClear(false)} style={{ width: "100%", background: "#fff", color: T.ink,
-              border: `1px solid ${T.line}`, borderRadius: 14, padding: "13px", fontSize: 15, fontWeight: 600, cursor: "pointer" }}>
-              Cancel
-            </button>
-          </div>
+      {on && <>
+        <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 14 }}>
+          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Add a private note</div>
+          <p style={{ fontSize: 12.5, color: T.sub, margin: "0 0 10px", lineHeight: 1.5 }}>This note starts private to the guide you choose. You can share it below whenever you want.</p>
+          <select value={selectedGuide} onChange={(e) => setSelectedGuide(e.target.value)} aria-label="Guide for private note" style={{ ...inputStyle, marginBottom: 8 }}>
+            {guideOptions.map((slug) => <option key={slug} value={slug}>{guideMemoryLabel(slug)}</option>)}
+          </select>
+          <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}><textarea value={newItem} onChange={(e) => setNewItem(e.target.value)} rows={1} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); addItem(); } }} placeholder="Something to remember…" style={{ flex: 1, resize: "none", borderRadius: 12, border: `1px solid ${T.line}`, padding: "10px 12px", fontSize: 14, background: "#fff", color: T.ink, outline: "none", fontFamily: "inherit", maxHeight: 100 }} /><button onClick={addItem} disabled={!newItem.trim()} aria-label="Add private note" style={{ width: 46, height: 44, borderRadius: 12, border: "none", background: T.green, color: "#fff", display: "grid", placeItems: "center", cursor: newItem.trim() ? "pointer" : "default", opacity: newItem.trim() ? 1 : 0.5, flexShrink: 0 }}><Plus size={20} /></button></div>
         </div>
-      )}
+
+        {data.legacyReview.length > 0 && <div style={{ background: "#fff8e8", border: "1px solid #ead7a4", borderRadius: 16, padding: 14, marginBottom: 14 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Older notes need your choice</div><p style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.5, margin: "5px 0 10px" }}>These notes were created before guide privacy was separated. They are not being shown to any guide until you choose where they belong.</p>{data.legacyReview.map((item, index) => <div key={index} style={{ background: "#fff", borderRadius: 12, padding: 10, marginTop: 8 }}><div style={{ fontSize: 13, lineHeight: 1.4 }}>{item}</div><div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 8 }}><button type="button" onClick={() => commit({ ...data, legacyReview: data.legacyReview.filter((_, i) => i !== index), privateByGuide: { ...data.privateByGuide, [selectedGuide]: [...notesFor(selectedGuide), item] } })} style={{ ...smallButtonStyle, color: T.greenDk }}>Keep private with {guideMemoryLabel(selectedGuide)}</button><button type="button" onClick={() => commit({ ...data, legacyReview: data.legacyReview.filter((_, i) => i !== index), shared: [...data.shared, { id: `legacy-${Date.now()}-${index}`, source: "legacy", target: "all", text: item, mode: "ongoing" }] })} style={smallButtonStyle}>Share with all guides</button></div></div>)}</div>}
+
+        {GUIDE_MEMORY_SLUGS.map((slug) => <div key={slug} style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 800, fontSize: 14, marginBottom: 8 }}>{guideMemoryLabel(slug)} · private notes</div>{notesFor(slug).length === 0 ? <div style={{ color: T.sub, fontSize: 13 }}>No private notes yet.</div> : notesFor(slug).map((item, index) => { const key = `${slug}:${index}`; const target = shareTargets[key] || ""; const ongoing = data.permissions.some((p) => p.source === slug && p.target === target && p.enabled !== false); return <div key={index} style={{ borderTop: `1px solid ${T.line}`, paddingTop: 9, marginTop: 9 }}><div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><textarea value={item} onChange={(e) => editItem(slug, index, e.target.value)} rows={2} aria-label={`${guideMemoryLabel(slug)} private note ${index + 1}`} style={{ flex: 1, resize: "vertical", border: "none", outline: "none", fontSize: 13.5, color: T.ink, background: "transparent", fontFamily: "inherit", lineHeight: 1.4 }} /><button onClick={() => removeItem(slug, index)} aria-label={`Remove ${guideMemoryLabel(slug)} note`} style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", padding: 6 }}><X size={16} /></button></div><div style={{ display: "flex", gap: 7, alignItems: "center", flexWrap: "wrap", marginTop: 5 }}><select value={target} onChange={(e) => setShareTargets((current) => ({ ...current, [key]: e.target.value }))} aria-label={`Choose who can receive ${guideMemoryLabel(slug)} note`} style={{ ...inputStyle, flex: 1, minWidth: 130, padding: "7px 9px", fontSize: 12 }}><option value="">Choose a guide…</option><option value="all">All guides</option>{GUIDE_MEMORY_SLUGS.filter((other) => other !== slug).map((other) => <option key={other} value={other}>{guideMemoryLabel(other)}</option>)}</select><button type="button" disabled={!target} onClick={() => shareOnce(slug, index)} style={smallButtonStyle}>Share once</button><button type="button" disabled={!target || target === "all"} onClick={() => togglePermission(slug, target)} style={{ ...smallButtonStyle, color: ongoing ? "#c0392b" : T.greenDk }}>{ongoing ? "Revoke ongoing" : "Allow ongoing"}</button></div></div>})}</div>)}
+
+        {data.shared.length > 0 && <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Shared notes</div>{data.shared.map((item) => <div key={item.id} style={{ display: "flex", gap: 8, alignItems: "center", borderTop: `1px solid ${T.line}`, padding: "9px 0 0", marginTop: 9 }}><div style={{ flex: 1, fontSize: 13, lineHeight: 1.4 }}>{item.text}<div style={{ color: T.sub, fontSize: 11.5, marginTop: 3 }}>{item.mode === "once" ? "One-time share" : "Shared until removed"} · {item.target === "all" ? "All guides" : guideMemoryLabel(item.target)}</div></div><button type="button" onClick={() => revokeShared(item.id)} style={smallButtonStyle}>Remove</button></div>)}</div>}
+        {data.permissions.length > 0 && <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 800, fontSize: 14 }}>Ongoing permissions</div>{data.permissions.filter((p) => p.enabled !== false).map((p) => <div key={`${p.source}-${p.target}`} style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", borderTop: `1px solid ${T.line}`, paddingTop: 9, marginTop: 9, fontSize: 13 }}> <span>{guideMemoryLabel(p.target)} may use relevant notes from {guideMemoryLabel(p.source)}</span><button type="button" onClick={() => togglePermission(p.source, p.target)} style={smallButtonStyle}>Revoke</button></div>)}</div>}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}><Btn onClick={save} style={{ width: 150, height: 46 }}>Save changes</Btn><span style={{ fontSize: 12.5, color: status === "Saved." ? T.greenDk : T.sub }}>{status}</span></div>
+        {(Object.values(data.privateByGuide).some((items) => Array.isArray(items) && items.length) || data.shared.length || data.permissions.length) && <button onClick={() => setConfirmClear(true)} style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", fontSize: 13, textDecoration: "underline" }}>Clear everything the guides remember</button>}
+      </>}
+
+      {confirmClear && <div style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(44,42,51,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}><div className="rh-in" style={{ width: "100%", maxWidth: 360, background: T.card, borderRadius: 22, boxShadow: T.lift, padding: "22px 20px", textAlign: "center" }}><div style={{ fontWeight: 800, fontSize: 18, marginBottom: 8 }}>Clear all memories?</div><p style={{ fontSize: 14, color: T.sub, lineHeight: 1.5, margin: "0 0 18px" }}>This removes private notes, shared notes, permissions, and older notes waiting for your decision. This can't be undone.</p><button onClick={clearAll} style={{ width: "100%", background: "#e5484d", color: "#fff", border: "none", borderRadius: 14, padding: "13px", fontSize: 15, fontWeight: 700, cursor: "pointer", marginBottom: 10 }}>Yes, clear it all</button><button onClick={() => setConfirmClear(false)} style={{ width: "100%", background: "#fff", color: T.ink, border: `1px solid ${T.line}`, borderRadius: 14, padding: "13px", fontSize: 15, fontWeight: 600, cursor: "pointer" }}>Cancel</button></div></div>}
       <Disclaimer />
     </>
   );
@@ -6187,11 +6188,12 @@ function PrivacyLink({ style, variant }) {
               <X size={19} />
             </button>
             <h2 style={{ fontSize: 20, margin: "0 0 5px", paddingRight: 30 }}>Privacy & security</h2>
-            <p style={{ fontSize: 12.5, color: T.sub, margin: "0 0 16px", lineHeight: 1.45 }}>Plain-English notice · Updated 12 September 2026</p>
+            <p style={{ fontSize: 12.5, color: T.sub, margin: "0 0 16px", lineHeight: 1.45 }}>Plain-English notice · Updated 1 December 2026</p>
             <div style={{ background: "#fff4d6", border: "1px solid #f0d493", borderRadius: 15, padding: 13, marginBottom: 16, color: "#6b5118", fontSize: 13.5, lineHeight: 1.5, fontWeight: 700 }}>
               Important: no software can honestly promise absolute security. We use multiple protection layers, but please choose carefully what you share. The Hub is not an emergency, medical, or crisis-response service.
             </div>
-            {section("What you may choose to put into the Hub", <>Depending on the features you use, this may include your account email and sign-in provider; profile details; intake answers and recovery-plan information; plan and game progress; journal entries and fleeting thoughts; AI-guide conversations and memory notes; messages to the real Juan or support team; bug reports, feedback, appointment requests, optional screenshots, and app preferences. Optional information can be left blank.</>)}
+            {section("What you may choose to put into the Hub", <>Depending on the features you use, this may include your account email and sign-in provider; profile details; intake answers and recovery-plan information; plan and game progress; journal entries and fleeting thoughts; AI-guide conversations and private memory notes; explicitly shared guide-memory notes and sharing permissions; messages to the real Juan or support team; bug reports, feedback, appointment requests, optional screenshots, and app preferences. Optional information can be left blank.</>)}
+            {section("Guide memory and sharing", <>Each guide's long-term notes are private to that guide by default. You can share a specific note once with another guide, or give a particular guide ongoing permission to use relevant notes from another guide. You can revoke ongoing permission, remove shared notes, turn guide memory off, or clear all guide memory at any time under “What the guides remember” in your profile. Older notes created before this separation are quarantined until you choose where they belong; they are not automatically shown to every guide. Chat histories remain stored separately for each guide, and a guide is not given another guide's full conversation.</>)}
             {section("How account data is protected", <>The app now uses your authenticated account, Supabase access controls, HTTPS, encrypted database storage, and encrypted backups to protect account data. The former client-side privacy vault is being retired because a browser-data clear or lost device metadata could make encrypted records unrecoverable. We do not use your Journal PIN as an encryption key. Authorised service operations may technically access account data when needed to operate, support, secure, or maintain the service.</>)}
             <div style={{ background: "#fff0ef", border: "1px solid #efc2bd", borderRadius: 15, padding: 13, marginBottom: 14, color: "#7d302b", fontSize: 13.5, lineHeight: 1.5, fontWeight: 700 }}>
               Your Journal PIN is a privacy lock for the Journal, not an account password or encryption key. You choose a recovery question and answer when setting it up. The PIN and recovery answer are stored as one-way hashes. Keep your account login secure and choose a recovery answer that others cannot guess.
@@ -6323,7 +6325,7 @@ function Consent({ onAgree }) {
             secure AI service so they can reply. When you're signed in, the guides remember your past conversations,
             and keep a few plain notes about you (like your name or what helps) so they feel familiar over time.
             Sensitive things — like anything about feeling unsafe — are never kept. You can see, edit, or clear these
-            notes any time, or switch memory off, under "What the guides remember" in your profile.
+            private notes, sharing permissions, and shared notes any time, or switch memory off, under "What the guides remember" in your profile.
           </p>
           <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}>
             <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)}
