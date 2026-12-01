@@ -4535,14 +4535,14 @@ function Admin({ isAdmin, guidePrompts, onSaveGuidePrompt, onBack, onOpenMessage
     <>
       <Brand right={<BackBtn onBack={onBack} />} />
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, marginBottom: 14 }}>
-        <Shield size={18} color={T.green} />
-        <h2 style={{ fontSize: 18, margin: 0 }}>Admin</h2>
+        <Shield size={18} color="#cfe7dc" />
+        <h2 style={{ fontSize: 18, margin: 0, color: "#f3fbf7" }}>Admin</h2>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
         {toolGroups.map((group) => (
           <section key={group.title} aria-labelledby={`admin-group-${group.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`}>
-            <h3 id={`admin-group-${group.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`} style={{ margin: "0 2px 9px", color: "#9b91a5", fontSize: 11.5, fontWeight: 900, letterSpacing: 0.75, textTransform: "uppercase" }}>{group.title}</h3>
+            <h3 id={`admin-group-${group.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`} style={{ margin: "0 2px 9px", color: "rgba(243,251,247,0.78)", fontSize: 11.5, fontWeight: 900, letterSpacing: 0.75, textTransform: "uppercase" }}>{group.title}</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {group.tools.map((t) => (
                 <button key={t.key} onClick={t.action} style={{ width: "100%", background: t.key === "messages" ? "linear-gradient(135deg, #fff0e8 0%, #fff8ef 100%)" : T.card, borderRadius: 20, padding: 16,
