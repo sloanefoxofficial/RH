@@ -3464,12 +3464,12 @@ function Toolkit({ voiceOn, speechLang, initial, onUseTool, onOpenJournal, onOpe
   return (
     <>
       <Brand right={<BackBtn onBack={onBack} />} />
-      <SectionTitle>Toolkit</SectionTitle>
+      <SectionTitle tone="light">Toolkit</SectionTitle>
       <div className="rh-in" style={{ display: "flex", gap: 11, alignItems: "center", margin: "0 0 13px" }}>
         <Portrait src={CHARS.rex.img} name="Rex" size={58} speaking={false} tint={CHARS.rex.tint} />
         <div style={{ background: "linear-gradient(120deg, #eef8f1, #fff)", border: `1px solid ${T.line}`, borderRadius: 17, padding: "11px 13px", boxShadow: T.soft, fontSize: 13.5, color: T.ink, lineHeight: 1.48 }}>Welcome to the Toolkit — a collection of things that can help, whenever you need them. Take your time, look around, pick whatever feels right for you today. No rush at all — whenever you're ready.</div>
       </div>
-      <p style={{ fontSize: 13.5, color: T.sub, margin: "0 2px 16px", lineHeight: 1.5 }}>
+      <p style={{ fontSize: 13.5, color: "rgba(243,251,247,0.84)", margin: "0 2px 16px", lineHeight: 1.5 }}>
         A few things that can help, grouped by what you need right now. There's no right way — try whatever feels doable.
       </p>
       <CarlosSpotlight />
