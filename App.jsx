@@ -6240,10 +6240,10 @@ function LegalPoliciesPage() {
       <a href="/" style={{ display: "inline-flex", alignItems: "center", gap: 7, color: T.greenDk, fontWeight: 800, textDecoration: "none", marginBottom: 20 }}><ArrowLeft size={17} /> Back to The Resilience Hub</a>
       <div style={{ background: T.card, border: `1px solid ${T.line}`, borderRadius: 24, padding: "24px 20px", boxShadow: T.soft }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}><img src="/resilience-hub-logo.png" alt="" style={{ width: 48, height: 48, objectFit: "contain" }} /><div><h1 style={{ margin: 0, fontSize: 27, color: T.greenDk }}>Policies &amp; safety</h1><div style={{ color: T.sub, fontSize: 13 }}>The Resilience Hub · plain-English information</div></div></div>
-        <p style={{ margin: "16px 0 0", lineHeight: 1.6 }}>This page brings together the Hub’s Privacy Policy, AI and safety disclosure, community rules, data-request instructions, complaints process, accessibility statement, age and safeguarding policy, third-party disclosures, and operator information.</p>
-        <div style={{ marginTop: 16, padding: 14, borderRadius: 16, background: "#fff4d6", border: "1px solid #f0d493", color: "#6b5118", lineHeight: 1.55, fontWeight: 700 }}>These materials are written for an Australian service context, but they are not legal advice. Operator identity details marked below must be completed before this page is relied on as a final legal notice.</div>
+        <p style={{ margin: "16px 0 0", lineHeight: 1.6 }}>This page brings together the Hub’s Privacy Policy, AI and safety disclosure, community rules, data-request instructions, complaints process, accessibility statement, age and safeguarding policy, and third-party disclosures.</p>
+        <div style={{ marginTop: 16, padding: 14, borderRadius: 16, background: "#fff4d6", border: "1px solid #f0d493", color: "#6b5118", lineHeight: 1.55, fontWeight: 700 }}>These materials are written for an Australian service context and are general information, not legal advice. They should be read together with the applicable consent wording shown in the Hub.</div>
         <nav aria-label="Policy sections" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 18 }}>
-          {[['privacy','Privacy Policy'],['ai-safety','AI & safety'],['community','Community Guidelines'],['data-requests','Data requests'],['complaints','Complaints'],['accessibility','Accessibility'],['age-safeguarding','Age & safeguarding'],['third-parties','Third parties'],['operator','Operator details']].map(([id, label]) => <button key={id} type="button" onClick={() => jump(id)} style={{ border: `1px solid ${T.line}`, borderRadius: 999, background: "#f7fbf7", color: T.greenDk, padding: "8px 11px", fontWeight: 800, fontSize: 12, cursor: "pointer" }}>{label}</button>)}
+          {[['privacy','Privacy Policy'],['ai-safety','AI & safety'],['community','Community Guidelines'],['data-requests','Data requests'],['complaints','Complaints'],['accessibility','Accessibility'],['age-safeguarding','Age & safeguarding'],['third-parties','Third parties']].map(([id, label]) => <button key={id} type="button" onClick={() => jump(id)} style={{ border: `1px solid ${T.line}`, borderRadius: 999, background: "#f7fbf7", color: T.greenDk, padding: "8px 11px", fontWeight: 800, fontSize: 12, cursor: "pointer" }}>{label}</button>)}
         </nav>
       </div>
 
@@ -6296,11 +6296,6 @@ function LegalPoliciesPage() {
         <PolicySection id="third-parties" title="Third-party and commercial disclosures">
           <p>The Hub may link to or embed YouTube videos, Amazon book listings, Shopify merchandise, clinicians, appointment or booking services, crisis organisations, community organisations, and other external providers. Those providers control their own availability, prices, eligibility, terms, privacy practices, cookies, and data retention. Review their current information before using them.</p>
           <p>A link or listing is not automatically an endorsement, clinical referral, guarantee, or partnership. Purchases and bookings happen with the external provider. The Hub may receive information you deliberately submit through an appointment, program, or support flow, and authorised staff or clinicians may access it for the stated purpose. Check the separate consent wording shown on the relevant form.</p>
-        </PolicySection>
-
-        <PolicySection id="operator" title="Operator identity — completion required">
-          <div style={{ padding: 14, borderRadius: 16, background: "#fff0ef", border: "1px solid #efc2bd", color: "#7d302b" }}><strong>Do not treat this page as the final operator notice until the following fields are completed:</strong><p style={{ marginBottom: 0 }}>Legal operating name: <strong>[TO BE CONFIRMED]</strong><br />ABN or other registration details: <strong>[TO BE CONFIRMED OR STATE NOT APPLICABLE]</strong><br />Service location / registered address: <strong>[TO BE CONFIRMED]</strong><br />Privacy contact: resiliencehubnsw@gmail.com (confirm this is the correct monitored address)<br />Service jurisdiction currently stated in the Terms: New South Wales, Australia</p></div>
-          <p>The app identifies Juan Carroso as a lived-experience founder and Carlos Camacho as a Registered Psychologist. Those role descriptions do not, by themselves, identify the legal entity responsible for the service. Add the confirmed legal operator, ABN or registration details, service address, and final privacy contact before relying on this page for formal notices, contracts, regulator correspondence, or commercial publication.</p>
         </PolicySection>
 
         <div style={{ borderTop: `1px solid ${T.line}`, paddingTop: 18, color: T.sub, fontSize: 12.5, lineHeight: 1.55 }}>Last updated: 1 December 2026. <a href="/" style={linkStyle}>Return to the Hub</a>. Also see the in-app <TermsLink /> and <PrivacyLink /> notices.</div>
@@ -7393,15 +7388,20 @@ function GamesPage({ gameScores, onScore, getProgress, onSaveProgress, onClearPr
 }
 
 /* ---------- merch store ---------- */
-const MERCH_URL = "https://sloanefox.myshopify.com/";
+const MERCH_URL = "https://www.sloanefox.com.au/";
 const MERCH_ITEMS = [
-  { name: "Choose Your Edition Tee", price: "$80", img: "/merch/choose-your-edition-new.jpg", url: "https://sloanefox.myshopify.com/products/sloane-fox-pick-your-style-heavyweight-tee" },
-  { name: "Vixen Edition Tee", price: "$80", img: "/merch/vixen-edition.jpg", url: "https://sloanefox.myshopify.com/products/sloane-fox-heavyweight-women-s-tee" },
-  { name: "Gold Edition Tee", price: "$80", img: "/merch/gold-edition.jpg", url: "https://sloanefox.myshopify.com/products/sloane-fox-gold-edition-heavyweight-tee" },
-  { name: "Premium 400GSM Hoodie", price: "$110", img: "/merch/hoodie-400gsm.jpg", url: "https://sloanefox.myshopify.com/products/sloane-fox-400gsm-hoodie" },
-  { name: "Premium 320GSM Track Pants", price: "$70", img: "/merch/track-pants-320gsm.jpg", url: "https://sloanefox.myshopify.com/products/sloane-fox-track-pants" },
-  { name: "Built Not Bought Edition Tee", price: "$80", img: "/merch/built-not-bought.jpg", url: "https://sloanefox.myshopify.com/products/sloane-fox-built-not-bought-heavyweight-tee" },
-  { name: "Sloane Fox OG Edition Tee", price: "$80", img: "/merch/og-edition.jpg", url: "https://sloanefox.myshopify.com/products/sloane-fox-you-been-passed-by-the-fox-premium-280gsm-heavyweight-tee" },
+  { name: "Logo Tee (Entry Level)", price: "$50", img: "/merch/sloane-fox-logo.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-logo-tee-entry-level" },
+  { name: "Power Within Edition", price: "$80", img: "/merch/sloane-fox-logo.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-power-within-edition" },
+  { name: "SLR 5000 Resilience Edition", price: "$80", img: "/merch/sloane-fox-logo.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-slr-5000-resilience-edition" },
+  { name: "Snake Knot Edition", price: "$80", img: "/merch/sloane-fox-logo.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-snake-knot-edition" },
+  { name: "Your Past Built You Edition", price: "$80", img: "/merch/sloane-fox-logo.jpg", url: "https://www.sloanefox.com.au/products/your-past-built-you-edition" },
+  { name: "Choose Your Edition Tee", price: "$80", img: "/merch/choose-your-edition-new.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-pick-your-style-heavyweight-tee" },
+  { name: "Female Fox Edition Tee", price: "$80", img: "/merch/vixen-edition.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-heavyweight-women-s-tee" },
+  { name: "Gold Edition Tee", price: "$80", img: "/merch/gold-edition.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-gold-edition-heavyweight-tee" },
+  { name: "Premium 400GSM Hoodie", price: "$110", img: "/merch/hoodie-400gsm.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-400gsm-hoodie" },
+  { name: "Relaxed Cuffless Track Pants", price: "$70", img: "/merch/track-pants-320gsm.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-track-pants" },
+  { name: "Vertical Logo Edition Tee", price: "$80", img: "/merch/built-not-bought.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-built-not-bought-heavyweight-tee" },
+  { name: "You Been Passed by the Fox Tee", price: "$80", img: "/merch/og-edition.jpg", url: "https://www.sloanefox.com.au/products/sloane-fox-you-been-passed-by-the-fox-premium-280gsm-heavyweight-tee" },
 ];
 
 function MerchPage({ onBack }) {
@@ -7452,7 +7452,7 @@ function MerchPage({ onBack }) {
         <a href={`${MERCH_URL}collections/all`} target="_blank" rel="noopener noreferrer"
           style={{ flex: 1, textAlign: "center", background: T.card, borderRadius: 12, padding: "11px", fontSize: 13,
             fontWeight: 600, color: T.ink, textDecoration: "none", boxShadow: T.soft, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}>All apparel <ExternalLink size={14} /></a>
-        <a href={`${MERCH_URL}pages/shipping`} target="_blank" rel="noopener noreferrer"
+        <a href={`${MERCH_URL}policies/shipping-policy`} target="_blank" rel="noopener noreferrer"
           style={{ flex: 1, textAlign: "center", background: T.card, borderRadius: 12, padding: "11px", fontSize: 13,
             fontWeight: 600, color: T.ink, textDecoration: "none", boxShadow: T.soft, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}>Shipping <ExternalLink size={14} /></a>
         <a href={`${MERCH_URL}pages/contact`} target="_blank" rel="noopener noreferrer"
