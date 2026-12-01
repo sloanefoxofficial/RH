@@ -2231,6 +2231,7 @@ function StyleTag() {
       .rh-lila-chips button{border:1.5px solid #cfe0d2;background:#fff;color:#17352a;font-weight:700;font-size:13px;padding:9px 13px;border-radius:999px;box-shadow:0 2px 6px rgba(10,50,35,.07)}
       .rh-guide-chat-lila .rh-guide-chat-bubble{font-size:15px;line-height:1.5;box-shadow:0 2px 8px rgba(10,50,35,.06)}
       .rh-guide-chat-lila .rh-guide-chat-composer{position:static;left:auto;bottom:auto;transform:none;z-index:auto;width:100%;margin:12px auto 0;padding:8px;border-radius:22px;background:rgba(255,255,255,.96);box-shadow:0 8px 20px rgba(10,50,35,.12)}
+      .rh-guide-chat-lila .rh-lila-fast-reply,.rh-guide-chat-lila .rh-guide-chat-composer-hint{display:none}
       .rh-guide-chat-lila .rh-guide-chat-send{transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease}
       .rh-guide-chat-lila .rh-guide-chat-send[aria-label="Tap again to send"]{transform:scale(1.08);box-shadow:0 0 0 5px rgba(46,158,99,.20),0 6px 14px rgba(46,133,120,.32)}
       .rh-guide-chat-lila .rh-guide-chat-support{display:none}
@@ -8795,7 +8796,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
             }}
             placeholder={pendingImages.length ? "Say something about these pages (optional)…" : `Message ${char.name}…`}
             style={{ resize: "none", fontSize: 15, lineHeight: 1.45, minHeight: 42, maxHeight: "min(260px, calc(100dvh - 300px))", overflowY: "auto", color: T.ink, fontFamily: "inherit" }} />
-          <button className="rh-guide-chat-tool" onClick={() => send(undefined, { forceFast: true })} disabled={(!input.trim() && !pendingImages.length) || busy}
+          <button className={`rh-guide-chat-tool${lilaMode ? " rh-lila-fast-reply" : ""}`} onClick={() => send(undefined, { forceFast: true })} disabled={(!input.trim() && !pendingImages.length) || busy}
             aria-label="Fast Reply — send this message and get a quick, direct answer" title="Fast Reply — quick, direct answer just for this message" style={{ color: T.blueDk }}>
             <Zap size={17} />
           </button>
@@ -8803,7 +8804,7 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
             <Send size={18} />
           </button>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "4px 5px 0", color: T.sub, fontSize: 10.5 }}>
+        <div className="rh-guide-chat-composer-hint" style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "4px 5px 0", color: T.sub, fontSize: 10.5 }}>
           <span>Tap the mic to talk</span>
           <span>{lilaMode ? (sendArmed ? "Tap again to send" : "Double-tap ↑ to send · Enter twice to send") : "Enter twice to send"}</span>
         </div>
