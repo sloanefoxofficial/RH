@@ -4490,6 +4490,7 @@ function Admin({ isAdmin, guidePrompts, onSaveGuidePrompt, onBack, onOpenMessage
       tools: [
         { key: "messages", Icon: MessageCircle, tint: "#f8dcca", ic: "#b45e3b", title: "Member messages", sub: "Read and reply to messages from members", action: onOpenMessages },
         { key: "members", Icon: User, tint: "#e9f5ee", ic: "#2c7d50", title: "Members", sub: "See everyone, open a profile, add private notes", action: () => setView("members") },
+        { key: "activity", Icon: Radio, tint: "#e9f5ee", ic: "#2c7d50", title: "Activity & usage", sub: "Admin-only active count, sessions and peak periods", action: () => setView("activity") },
         { key: "notify", Icon: Megaphone, tint: "#eee7f6", ic: "#7c5cc4", title: "Notify members", sub: "Send a broadcast, in-app and push", action: () => setView("notify") },
       ],
     },
@@ -4498,13 +4499,11 @@ function Admin({ isAdmin, guidePrompts, onSaveGuidePrompt, onBack, onOpenMessage
       tools: [
         { key: "intakes", Icon: FileText, tint: "#e9f5ee", ic: "#2c7d50", title: "Intake submissions", sub: "Review client registration forms and update their status", action: () => setView("intakes") },
         { key: "appointments", Icon: CalendarCheck, tint: "#e9f5ee", ic: "#2c7d50", title: "Appointment requests", sub: "Intake appointment requests to call people back on", action: () => setView("appointments") },
-        { key: "activity", Icon: Radio, tint: "#e9f5ee", ic: "#2c7d50", title: "Activity & usage", sub: "Admin-only active count, sessions and peak periods", action: () => setView("activity") },
       ],
     },
     {
       title: "Safety & oversight",
       tools: [
-        { key: "safety", Icon: LifeBuoy, tint: "#fbe4e4", ic: "#c94f4f", title: "Safety & crisis settings", sub: "Crisis numbers, disclaimers, safety rules", action: () => setView("safety") },
         { key: "campfireReports", Icon: Users, tint: "#fff0df", ic: "#a9511f", title: "Campfire reports", sub: "Review reports about conduct in the Campfire", action: () => setView("campfireReports") },
         { key: "bugreports", Icon: Flame, tint: "#fbe4e4", ic: "#c94f4f", title: "Bug reports", sub: "One-way reports from members and testers", action: () => setView("bugreports") },
       ],
@@ -4512,7 +4511,6 @@ function Admin({ isAdmin, guidePrompts, onSaveGuidePrompt, onBack, onOpenMessage
     {
       title: "Content & guides",
       tools: [
-        { key: "welcome", Icon: Sparkles, tint: "#fbf1d6", ic: "#c9a227", title: "Welcome message", sub: "What Rex says to brand-new members", action: () => setView("welcome") },
         { key: "guides", Icon: Users, tint: "#f4e3d9", ic: "#c9803f", title: "Guide personalities", sub: "Fine-tune how each guide comes across", action: () => setView("guides") },
         { key: "teamProfiles", Icon: User, tint: "#e8f0fb", ic: "#397f9d", title: "Public team profiles", sub: "Edit the names, roles, bios and photos members can see", action: () => setView("teamProfiles") },
       ],
@@ -4544,7 +4542,7 @@ function Admin({ isAdmin, guidePrompts, onSaveGuidePrompt, onBack, onOpenMessage
       <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
         {toolGroups.map((group) => (
           <section key={group.title} aria-labelledby={`admin-group-${group.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`}>
-            <h3 id={`admin-group-${group.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`} style={{ margin: "0 2px 9px", color: T.sub, fontSize: 11.5, fontWeight: 900, letterSpacing: 0.75, textTransform: "uppercase" }}>{group.title}</h3>
+            <h3 id={`admin-group-${group.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`} style={{ margin: "0 2px 9px", color: "#9b91a5", fontSize: 11.5, fontWeight: 900, letterSpacing: 0.75, textTransform: "uppercase" }}>{group.title}</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {group.tools.map((t) => (
                 <button key={t.key} onClick={t.action} style={{ width: "100%", background: t.key === "messages" ? "linear-gradient(135deg, #fff0e8 0%, #fff8ef 100%)" : T.card, borderRadius: 20, padding: 16,
