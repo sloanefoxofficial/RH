@@ -2215,9 +2215,9 @@ function StyleTag() {
       .rh-guide-chat-send:disabled{opacity:.42;cursor:default;box-shadow:none}
       @media (max-width:560px){.rh-guide-chat{padding-left:0;padding-right:0}.rh-guide-chat-header{top:2px;border-radius:18px}.rh-guide-chat-messages{border-radius:22px;padding:14px 8px;min-height:260px}.rh-guide-chat-bubble{max-width:88%;font-size:15px}.rh-guide-chat-support{margin-top:48px!important;width:100%}.rh-guide-chat-composer{margin-top:64px;width:100%;border-radius:22px}.rh-guide-chat-tool{width:40px;height:40px}.rh-guide-chat-send{width:42px;height:42px}}
       .rh-guide-chat-redesign{max-width:520px;padding-bottom:0;background:#f4f3e9;border-radius:24px;overflow:hidden}
-      .rh-guide-chat-redesign .rh-guide-chat-header{top:0;border-radius:0;border-left:0;border-right:0;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(10,50,35,.08)}
+      .rh-guide-chat-redesign .rh-guide-chat-header{top:0;border-radius:24px 24px 0 0;border-left:0;border-right:0;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(10,50,35,.08)}
       .rh-guide-chat-redesign .rh-guide-chat-avatar{width:44px;height:44px;border-radius:50%;border:2px solid #fdeeda;box-shadow:none}
-      .rh-guide-chat-redesign .rh-guide-chat-messages{background:#f4f3e9;border:0;border-radius:0;padding:18px 16px 120px;gap:14px;min-height:420px}
+      .rh-guide-chat-redesign .rh-guide-chat-messages{background:#f4f3e9;border:0;border-radius:0 0 24px 24px;padding:18px 16px 120px;gap:14px;min-height:420px}
       .rh-lila-intro{display:flex;flex-direction:column;gap:9px}
       .rh-lila-message-row{display:flex;align-items:flex-end;gap:9px;max-width:100%}
       .rh-lila-history-row{display:flex;align-items:flex-start;gap:8px;max-width:100%}
@@ -2227,6 +2227,13 @@ function StyleTag() {
       .rh-lila-message-who{font-size:12px;font-weight:800;color:#47614f;padding-left:4px}
       .rh-lila-privacy{display:flex;gap:8px;align-items:flex-start;padding:2px 4px 0 43px;color:#47614f;font-size:11.5px;font-weight:600;line-height:1.4}
       .rh-lila-privacy svg{width:15px;height:15px;flex:0 0 auto;margin-top:2px}
+      .rh-guide-chat-privacy{margin:2px 4px 0 43px;color:#47614f;font-size:11.5px;font-weight:600;line-height:1.4}
+      .rh-guide-chat-privacy summary{display:flex;gap:8px;align-items:flex-start;cursor:pointer;list-style:none}
+      .rh-guide-chat-privacy summary::-webkit-details-marker{display:none}
+      .rh-guide-chat-privacy summary svg{width:15px;height:15px;flex:0 0 auto;margin-top:2px}
+      .rh-guide-chat-privacy summary span{display:block;max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+      .rh-guide-chat-privacy[open] summary span{display:block}
+      .rh-guide-chat-privacy-full{margin:8px 0 0 23px;padding:8px 10px;border-left:2px solid #cfe0d2;color:#47614f;font-size:11.5px;line-height:1.45}
       .rh-lila-chips{display:flex;flex-wrap:wrap;gap:8px;padding-left:43px}
       .rh-lila-chips button{border:1.5px solid #cfe0d2;background:#fff;color:#17352a;font-weight:700;font-size:13px;padding:9px 13px;border-radius:999px;box-shadow:0 2px 6px rgba(10,50,35,.07)}
       .rh-guide-chat-redesign .rh-guide-chat-bubble{font-size:15px;line-height:1.5;box-shadow:0 2px 8px rgba(10,50,35,.06)}
@@ -2235,7 +2242,7 @@ function StyleTag() {
       .rh-guide-chat-redesign .rh-guide-chat-send{transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease}
       .rh-guide-chat-redesign .rh-guide-chat-send[aria-label="Tap again to send"]{transform:scale(1.08);box-shadow:0 0 0 5px rgba(46,158,99,.20),0 6px 14px rgba(46,133,120,.32)}
       .rh-guide-chat-redesign .rh-guide-chat-support{display:none}
-      @media (max-width:560px){.rh-guide-chat-redesign{border-radius:0}.rh-guide-chat-redesign .rh-guide-chat-messages{padding-left:10px;padding-right:10px}.rh-guide-chat-redesign .rh-guide-chat-composer{width:100%;border-radius:18px}.rh-lila-privacy{padding-left:43px}}
+      @media (max-width:560px){.rh-guide-chat-redesign{border-radius:24px}.rh-guide-chat-redesign .rh-guide-chat-header{border-radius:24px 24px 0 0}.rh-guide-chat-redesign .rh-guide-chat-messages{padding-left:10px;padding-right:10px;border-radius:0 0 24px 24px}.rh-guide-chat-redesign .rh-guide-chat-composer{width:100%;border-radius:18px}.rh-lila-privacy{padding-left:43px}}
 
     `}</style>
   );
@@ -8643,7 +8650,10 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
                 <div className="rh-guide-chat-bubble" data-role="assistant">{guideWelcome}</div>
               </div>
             </div>
-            <div className="rh-lila-privacy"><Shield size={15} /><span>{CONVERSATION_PRIVACY_NOTICE}</span></div>
+            <details className="rh-guide-chat-privacy">
+              <summary><Shield size={15} /><span><strong>Private AI guide chat.</strong> Your conversation is private, and you control what is shared. <u>Read more</u></span></summary>
+              <div className="rh-guide-chat-privacy-full">{CONVERSATION_PRIVACY_NOTICE}</div>
+            </details>
             <div className="rh-lila-chips">
               {starters.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}
             </div>
