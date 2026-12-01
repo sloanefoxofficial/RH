@@ -65,6 +65,8 @@
   .fire-card .fc-body{ flex:1; min-width:0; }
   .fire-card .fc-name{ display:block; font-family:var(--serif); font-size:18px; font-weight:500; color:var(--cream); margin-bottom:3px; overflow-wrap:anywhere; }
   .fire-card .fc-tagline{ display:block; font-size:12.5px; color:var(--cream-dim); line-height:1.35; overflow-wrap:anywhere; }
+  .fire-card .fc-explainer{ display:block; margin-top:8px; padding-top:8px; border-top:1px solid rgba(233,217,192,0.12); font-size:11.5px; color:rgba(233,217,192,0.62); line-height:1.42; overflow-wrap:anywhere; }
+  .fire-card .fc-explainer strong{ color:var(--cream-dim); }
   .fire-card .fc-count{ display:block; font-size:11.5px; color:rgba(233,217,192,0.45); margin-top:5px; }
   .rules-note{ text-align:center; color:rgba(233,217,192,0.35); font-size:12px; margin-top:22px; }
 
@@ -338,7 +340,6 @@
       <button class="back-btn" id="backBtn">← All fires</button>
       <h1 id="fireTitle">Fire</h1>
       <p class="tagline" id="fireTagline"></p>
-      <div class="privacy-explainer" id="privacyExplainer" role="note"></div>
       <div class="header-controls">
         <button class="icon-btn" id="soundBtn" type="button" aria-pressed="false" title="Toggle fire sound">🔇</button>
         <button class="icon-btn" id="callBtn" type="button" title="Start a private video call" aria-label="Start a private video call" disabled>📹</button>
@@ -517,9 +518,9 @@
   const BUBBLE_MS = 6000;
 
   const FIRES = [
-    { id:'mens',   name:"Men's Fire",   icon:'🔥', tagline:"For blokes to sit quiet, or talk straight." },
-    { id:'ladies', name:"Ladies' Fire", icon:'🔥', tagline:"A calm circle for women to gather." },
-    { id:'common', name:"Common Fire",  icon:'🔥', tagline:"Open to everyone, side by side." }
+    { id:'mens',   name:"Men's Fire",   icon:'🔥', tagline:"For blokes to sit quiet, or talk straight.", explainer:"<strong>Private space:</strong> linked to your permanent Campfire selection to help protect privacy." },
+    { id:'ladies', name:"Ladies' Fire", icon:'🔥', tagline:"A calm circle for women to gather.", explainer:"<strong>Private space:</strong> linked to your permanent Campfire selection to help protect privacy." },
+    { id:'common', name:"Common Fire",  icon:'🔥', tagline:"Open to everyone, side by side.", explainer:"<strong>Open access:</strong> everyone can join this shared space, while the Men’s Fire and Ladies’ Fire stay separate." }
   ];
   let selectedAccess = 'common';
   try{
@@ -607,7 +608,6 @@
   const micNote = document.getElementById('micNote');
 
   const callBtn = document.getElementById('callBtn');
-  const privacyExplainer = document.getElementById('privacyExplainer');
   const callPanel = document.getElementById('callPanel');
   const callHeading = document.getElementById('callHeading');
   const callStatus = document.getElementById('callStatus');
@@ -658,6 +658,7 @@
       '<span class="fc-body">' +
         '<span class="fc-name">'+f.name+'</span>' +
         '<span class="fc-tagline">'+f.tagline+'</span>' +
+        '<span class="fc-explainer">'+f.explainer+'</span>' +
         '<span class="fc-count" data-fire="'+f.id+'">7 seats free</span>' +
       '</span>';
     card.onclick = ()=> {
@@ -1246,9 +1247,6 @@
     const meta = FIRES.find(f=>f.id===fireId);
     fireTitle.textContent = meta.name;
     fireTagline.textContent = meta.tagline;
-    privacyExplainer.innerHTML = fireId === 'common'
-      ? '<strong>Why this access is fixed:</strong> The Common Fire is open to everyone. The Men’s Fire and Ladies’ Fire are separate spaces designed to stay as safe and private as possible, so people cannot switch between private Fires or look into a space that is not intended for them.'
-      : '<strong>Why you can’t change this here:</strong> This private Fire is linked to your permanent Campfire selection. Keeping access fixed helps protect privacy and gives people confidence that others cannot switch between private Fires or look into a space that is not intended for them. If your selection needs reviewing, contact support through your profile.';
     homeScreen.style.display = 'none';
     fireScreen.style.display = 'block';
     window.scrollTo(0,0);
