@@ -41,7 +41,7 @@ let __uiLanguage = DEFAULT_UI_LANGUAGE;
 const SCREEN_BACK_LABELS = {
   welcome: "Welcome", hub: "Home", rexTutorial: "Home", onboarding: "Get Started", program: "8-Week Plan",
   guides: "Guides", chat: "Guide Chat", toolkit: "Toolkit", journal: "Private Journal",
-  resources: "Hub", virtualSupport: "Hub", campfire: "Hub", supportUs: "Hub", chaptly: "Hub", games: "Games & Puzzles", merch: "Sloane Fox Merch",
+  resources: "Support Directory", virtualSupport: "Hub", campfire: "Hub", supportUs: "Hub", chaptly: "Hub", games: "Games & Puzzles", merch: "Sloane Fox Merch",
   carlosLibrary: "Carlos Library", programInfo: "Program", bookAppointment: "Program",
   mensShed: "Men’s Shed", mensGroup: "Men’s Group", settings: "Settings", profile: "Profile",
   memory: "Profile", notifications: "Home", coordinator: "Message Juan", admin: "Admin",
@@ -1930,9 +1930,9 @@ export default function App() {
               onBack={() => { setJournalUnlocked(false); planOriginRef.current ? returnToPlan() : back(); }} />
           )
         ) : screen === "toolkit" ? (
-          <Toolkit voiceOn={voiceOn} speechLang={speechLang} initial={toolkitInitial} onUseTool={tickToolTask} onOpenJournal={() => { if (planOriginRef.current) openPlanDestination("journal"); else go("journal"); }} onOpenGames={() => go("games")} onBack={planOriginRef.current ? returnToPlan : back} onHome={openHubFromPlan} />
+            <Toolkit voiceOn={voiceOn} speechLang={speechLang} initial={toolkitInitial} onUseTool={tickToolTask} onOpenJournal={() => { if (planOriginRef.current) openPlanDestination("journal"); else go("journal"); }} onOpenGames={() => go("games")} onBack={planOriginRef.current ? returnToPlan : back} onHome={planOriginRef.current ? returnToPlan : back} onHomeLabel={planOriginRef.current ? "Your 8-Week Plan" : screenBackLabel(histRef.current[histRef.current.length - 1]?.screen || "hub")} />
         ) : screen === "resources" ? (
-          <ResourcesPage voiceOn={voiceOn} speechLang={speechLang} onOpenSafety={() => openTool("safety")} onOpenMensShed={() => go("mensShed")} onOpenProgramInfo={() => go("programInfo")} onBack={back} />
+            <ResourcesPage voiceOn={voiceOn} speechLang={speechLang} onOpenSafety={() => openTool("safety")} onOpenMensShed={() => go("mensShed")} onOpenProgramInfo={() => go("programInfo")} onBack={back} />
         ) : screen === "intake" ? (
           <ProgramIntake session={session} profile={profile} onBack={back} onReturnToProgram={() => { histRef.current = []; __backDestinationLabel = "Home"; setScreen("programInfo"); setTimeout(() => document.getElementById("program-join-the-program")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }} />
         ) : screen === "virtualSupport" ? (
@@ -3250,7 +3250,7 @@ const TOOLS = [
   { key: "breathing", title: "Breathing", blurb: "A guided breath to settle your body", Icon: Wind, tint: "#d6f0e2", ic: "#2c7d50" },
   { key: "grounding", title: "Grounding", blurb: "The 5-4-3-2-1 senses reset", Icon: Anchor, tint: "#e2eefb", ic: "#3b7fca" },
   { key: "meditation", title: "Meditation", blurb: "Find guided meditations for how you feel", Icon: Youtube, tint: "#fbe1e1", ic: "#cf5147" },
-  { key: "safety", title: "Overdose Safety & Recovery Support", blurb: "Substance safety, overdose help & support lines", Icon: LifeBuoy, tint: "#e2eefb", ic: "#3b7fca" },
+  { key: "safety", title: "Overdose safety & recovery support", blurb: "Substance safety, overdose help & support lines", Icon: LifeBuoy, tint: "#e2eefb", ic: "#3b7fca" },
   { key: "selfhelp", title: "Self-help videos", blurb: "Talks and motivation from inspiring speakers", Icon: Flame, tint: "#fde7cf", ic: "#d0904e" },
   { key: "affirmations", title: "Words for right now", blurb: "Gentle reminders to steady you", Icon: Heart, tint: "#f8e3d6", ic: "#d08a5e" },
   { key: "calm", title: "Quick calm", blurb: "Small things to try when it's too much", Icon: Sparkles, tint: "#fbf1d6", ic: "#c9a227" },
@@ -3428,7 +3428,7 @@ function CarlosSpotlight() {
   );
 }
 
-function Toolkit({ voiceOn, speechLang, initial, onUseTool, onOpenJournal, onOpenGames, onBack, onHome }) {
+function Toolkit({ voiceOn, speechLang, initial, onUseTool, onOpenJournal, onOpenGames, onBack, onHome, onHomeLabel = "Home" }) {
   const [tool, setTool] = useState(initial || null);
   const toolkitWelcome = "Welcome to the Toolkit — a collection of things that can help, whenever you need them. Take your time, look around, pick whatever feels right for you today. No rush at all — whenever you're ready.";
   const spokenToolkitWelcome = spokenIntro("toolkit", toolkitWelcome, speechLang);
@@ -3443,7 +3443,7 @@ function Toolkit({ voiceOn, speechLang, initial, onUseTool, onOpenJournal, onOpe
   if (tool === "breathing") return <BreathingTool onBack={() => setTool(null)} />;
   if (tool === "grounding") return <GroundingTool onBack={() => setTool(null)} />;
   if (tool === "meditation") return <MeditationTool onBack={() => setTool(null)} />;
-  if (tool === "safety") return <SafetyTool onBack={onHome || (() => setTool(null))} />;
+  if (tool === "safety") return <SafetyTool onBack={onHome || (() => setTool(null))} backLabel={onHomeLabel} />;
   if (tool === "selfhelp") return <SelfHelpTool onBack={() => setTool(null)} />;
   if (tool === "affirmations") return <AffirmationsTool voiceOn={voiceOn} onBack={() => setTool(null)} />;
   if (tool === "calm") return <QuickCalm onBack={() => setTool(null)} />;
@@ -3872,7 +3872,7 @@ function SelfHelpTool({ onBack }) {
   );
 }
 
-function SafetyTool({ onBack }) {
+function SafetyTool({ onBack, backLabel = "Home" }) {
   const services = [
     { name: "Emergency", detail: "Call 000 now if someone is unconscious, not breathing normally, fitting, or you're scared for their life. Ambulances are there to help — not to get anyone in trouble.", tel: "000", accent: true },
     { name: "National Alcohol & Other Drug Hotline", detail: "Free, confidential advice and counselling, 24/7. Connects you to support in your state or territory.", tel: "1800250015", num: "1800 250 015" },
@@ -3881,8 +3881,8 @@ function SafetyTool({ onBack }) {
   ];
   return (
     <>
-      <Brand right={<BackBtn onBack={onBack} label="Home" />} />
-      <SectionTitle>Overdose Safety &amp; Recovery Support</SectionTitle>
+      <Brand right={<BackBtn onBack={onBack} label={backLabel} />} />
+      <SectionTitle>Overdose safety &amp; recovery support</SectionTitle>
       <p style={{ fontSize: 13.5, color: "#eef7ef", margin: "0 2px 14px", lineHeight: 1.5, textShadow: "0 1px 2px rgba(8,57,48,0.22)" }}>
         No judgement here. If you or someone you know uses substances, these are the things that genuinely
         keep people safe and alive — and the people you can call any time.
@@ -8122,7 +8122,7 @@ function Hub({ profile, plan, progress, saveProgress, journalCount, voiceOn, set
         <div style={{ display: "grid", gap: 8, marginTop: 15 }}>
           <button className="rh-hub-action" onClick={() => onOpenChat("juan")} aria-label="Talk it through with Nicolas" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 48, border: "1px solid rgba(61,145,150,0.24)", borderRadius: 14, padding: "10px 13px", background: "linear-gradient(105deg, #d9f0ed 0%, #bfe4e3 54%, #d5edf0 100%)", color: "#205d61", fontWeight: 800, fontSize: 14, textAlign: "left", cursor: "pointer" }}><MessageCircle size={19} /> Talk it through with Nicolas <ChevronRight size={17} style={{ marginLeft: "auto" }} /></button>
           <button className="rh-hub-action" onClick={onOpenToolkit} aria-label="Open the Toolkit to help settle and feel safer" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 48, border: "1px solid rgba(193,157,88,0.24)", borderRadius: 14, padding: "10px 13px", background: "linear-gradient(105deg, #fff9e9 0%, #f4e8cc 55%, #fff4df 100%)", color: "#72591f", fontWeight: 800, fontSize: 14, textAlign: "left", cursor: "pointer" }}><Wrench size={19} color="#80652a" /> Help me settle <ChevronRight size={17} color="#80652a" style={{ marginLeft: "auto" }} /></button>
-          <button className="rh-hub-action" onClick={onOpenSafety} aria-label="Open Overdose Safety Recovery Support" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 48, border: "1px solid rgba(204,105,83,0.28)", borderRadius: 14, padding: "10px 13px", background: "linear-gradient(105deg, #ffe5df 0%, #f5b6a7 55%, #ffd0c4 100%)", color: "#813d38", fontWeight: 800, fontSize: 14, textAlign: "left", cursor: "pointer" }}><LifeBuoy size={19} /> Overdose Safety <span style={{ fontSize: 12, fontWeight: 600, marginLeft: "auto" }}>Recovery Support</span><ChevronRight size={17} /></button>
+          <button className="rh-hub-action" onClick={onOpenSafety} aria-label="Open Overdose safety & recovery support" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 48, border: "1px solid rgba(204,105,83,0.28)", borderRadius: 14, padding: "10px 13px", background: "linear-gradient(105deg, #ffe5df 0%, #f5b6a7 55%, #ffd0c4 100%)", color: "#813d38", fontWeight: 800, fontSize: 14, textAlign: "left", cursor: "pointer" }}><LifeBuoy size={19} /> Overdose safety <span style={{ fontSize: 12, fontWeight: 600, marginLeft: "auto" }}> &amp; recovery support</span><ChevronRight size={17} /></button>
         </div>
         <details className="rh-hub-team" style={{ marginTop: 12, borderRadius: 14, background: "rgba(255,255,255,0.66)", border: "1px solid rgba(38,119,128,0.26)", overflow: "hidden", boxShadow: "0 8px 18px rgba(38,119,128,0.08), inset 0 1px 0 rgba(255,255,255,0.58)" }}>
           <summary style={{ cursor: "pointer", padding: "13px 14px", display: "flex", alignItems: "center", gap: 9, listStyle: "none", background: "linear-gradient(100deg, #267780 0%, #55a4a3 100%)", color: "#fff", fontSize: 14, fontWeight: 900, letterSpacing: 0.15, boxShadow: "0 5px 13px rgba(38,119,128,0.18)" }}><Users size={18} /><span style={{ flex: 1 }}>Meet Your Support Team</span><ChevronRight size={18} /></summary>
@@ -9650,7 +9650,7 @@ function ResourcesPage({ voiceOn, speechLang, onOpenSafety, onOpenMensShed, onOp
 
       {sectionLabel("resources-safety", LifeBuoy, "Stay safe", "Practical safety information and in-app support when you need it.", "#a47c1f")}
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {resourceCard({ Icon: LifeBuoy, tint: "#f3ecd6", color: "#a47c1f", eyebrow: "The Resilience Hub", title: "Stay Safe", onClick: onOpenSafety, children: "Substance safety, overdose information, and support lines. Open the in-app safety guide whenever you need it.", actionLabel: "Open in-app safety guide" })}
+        {resourceCard({ Icon: LifeBuoy, tint: "#f3ecd6", color: "#a47c1f", eyebrow: "The Resilience Hub", title: "Overdose safety & recovery support", onClick: onOpenSafety, children: "Substance safety, overdose information, and support lines. Open the in-app safety guide whenever you need it.", actionLabel: "Open in-app safety guide" })}
       </div>
       {hasSearch && !matchedAny && <div role="status" style={{ margin: "20px 0 4px", padding: "18px 15px", borderRadius: 17, background: "#fffaf0", border: "1px solid #eadfbd", color: T.ink, textAlign: "center", lineHeight: 1.5 }}><div style={{ fontWeight: 800 }}>No exact matches yet</div><div style={{ color: T.sub, fontSize: 13, marginTop: 4 }}>Try a broader word such as <strong>support</strong>, <strong>health</strong>, <strong>housing</strong>, or <strong>community</strong>.</div></div>}
       <div style={{ margin: "18px 2px 0", fontSize: 11.5, color: T.sub, lineHeight: 1.5 }}>Please check each organisation’s current hours, eligibility, fees, and availability before travelling. If there is immediate danger, call <a href="tel:000" style={{ color: T.greenDk, fontWeight: 800 }}>000</a>.</div>
