@@ -4068,6 +4068,10 @@ function Login({ stayLoggedIn = true, onStayLoggedInChange, uiLanguage = DEFAULT
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+
+  const policyAcceptanceError = "Please read and accept both the Terms of Service and Privacy & security notice before creating an account.";
 
   const withEmail = async () => {
     setErr(null); setNotice(null);
@@ -4075,12 +4079,14 @@ function Login({ stayLoggedIn = true, onStayLoggedInChange, uiLanguage = DEFAULT
     if (!normalizedEmail || !pw) { setErr("Please enter your email and password."); return; }
     const normalizedName = signupName.trim();
     if (mode === "signup" && !normalizedName) { setErr("Please enter your name so we know what to call you."); return; }
+    if (mode === "signup" && (!termsAccepted || !privacyAccepted)) { setErr(policyAcceptanceError); return; }
     setBusy(true);
     try {
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({ email: normalizedEmail, password: pw, options: { data: { preferred_name: normalizedName } } });
         if (error) throw error;
         setNotice("Account created. If prompted, confirm via the email we sent, then sign in.");
+        setTermsAccepted(false); setPrivacyAccepted(false);
         setMode("signin");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password: pw });
@@ -4104,6 +4110,7 @@ function Login({ stayLoggedIn = true, onStayLoggedInChange, uiLanguage = DEFAULT
 
   const withGoogle = async () => {
     setErr(null);
+    if (mode === "signup" && (!termsAccepted || !privacyAccepted)) { setErr(policyAcceptanceError); return; }
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -4212,20 +4219,28 @@ function Login({ stayLoggedIn = true, onStayLoggedInChange, uiLanguage = DEFAULT
           {err && <div style={{ color: "#c0392b", fontSize: 13, marginTop: 10, lineHeight: 1.4 }}>{err}</div>}
           {notice && <div style={{ color: T.greenDk, fontSize: 13, marginTop: 10, lineHeight: 1.4 }}>{notice}</div>}
           {mode === "signup" && <div style={{ marginTop: 13, padding: "11px 12px", borderRadius: 14, background: "#f7fbf7", border: `1px solid ${T.line}`, color: T.sub, fontSize: 12, lineHeight: 1.45 }}>
-            Before creating your account, please read our <TermsLink /> and <PrivacyLink />. You can also open the <PolicyHubLink variant="inline" /> before creating an account.
+            <div style={{ marginBottom: 8, fontWeight: 750, color: T.ink }}>Please read and accept these before creating your account:</div>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 8, cursor: "pointer" }}>
+              <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} style={{ width: 18, height: 18, marginTop: 1, accentColor: T.green, flexShrink: 0 }} />
+              <span>I have read and agree to the <TermsLink variant="inline" />.</span>
+            </label>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer" }}>
+              <input type="checkbox" checked={privacyAccepted} onChange={(e) => setPrivacyAccepted(e.target.checked)} style={{ width: 18, height: 18, marginTop: 1, accentColor: T.green, flexShrink: 0 }} />
+              <span>I have read the <PrivacyLink variant="inline" /> and consent to The Resilience Hub handling my information as described.</span>
+            </label>
           </div>}
           <div style={{ marginTop: 14 }}>
             <Btn onClick={withEmail} disabled={busy}>{busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}</Btn>
           </div>
           {mode === "signin" ? (
-            <button type="button" onClick={() => { setMode("signup"); setErr(null); setNotice(null); }}
+            <button type="button" onClick={() => { setMode("signup"); setErr(null); setNotice(null); setTermsAccepted(false); setPrivacyAccepted(false); }}
               style={{ width: "100%", minHeight: 58, display: "flex", alignItems: "center", gap: 11, marginTop: 14, padding: "10px 14px", textAlign: "left", background: "linear-gradient(135deg, #e3f5e8 0%, #c5e7cf 100%)", border: `2px solid ${T.green}`, borderRadius: 16, color: T.greenDk, cursor: "pointer", boxShadow: "0 6px 14px rgba(47,97,72,0.12)" }}>
               <span style={{ width: 34, height: 34, borderRadius: 11, display: "grid", placeItems: "center", background: T.green, color: "#fff", fontSize: 23, fontWeight: 500, lineHeight: 1 }} aria-hidden="true">+</span>
               <span style={{ flex: 1 }}><strong style={{ display: "block", fontSize: 15 }}>New here? Create your account</strong><span style={{ display: "block", fontSize: 11.5, marginTop: 2, color: T.sub }}>Start your private Hub space with email and password.</span></span>
               <ChevronRight size={19} aria-hidden="true" />
             </button>
           ) : (
-            <button type="button" onClick={() => { setMode("signin"); setErr(null); setNotice(null); }}
+            <button type="button" onClick={() => { setMode("signin"); setErr(null); setNotice(null); setTermsAccepted(false); setPrivacyAccepted(false); }}
               style={{ width: "100%", minHeight: 46, marginTop: 12, background: "#fff", border: `1px solid ${T.line}`, borderRadius: 14, color: T.greenDk, cursor: "pointer", fontSize: 13.5, fontWeight: 800 }}>Already have an account? Sign in</button>
           )}
           <div style={{ marginTop: 16, padding: "13px 14px", borderRadius: 16, background: "#fff", border: `1px solid ${T.line}` }}>
