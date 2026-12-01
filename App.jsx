@@ -1792,7 +1792,7 @@ export default function App() {
       <StyleTag />
       {reduceMotion && <style>{`*{animation:none!important;transition:none!important}`}</style>}
       <HubMenuContext.Provider value={menuContext}>
-      <div style={{ maxWidth: 460, margin: "0 auto", padding: "0 16px 132px", position: "relative", zIndex: 1, zoom: textScale }}>
+      <div style={{ maxWidth: 460, margin: "0 auto", padding: `0 16px ${screen === "chat" && activeChar === "lila" ? 180 : 132}px`, position: "relative", zIndex: 1, zoom: textScale }}>
         {authEnabled && !authChecked ? (
           <div style={{ paddingTop: 120, textAlign: "center", color: T.sub }}>Loading…</div>
         ) : screen === "teamProfile" ? (
