@@ -1991,7 +1991,7 @@ export default function App() {
         ) : null}
         <AppAttributionCard onOpenProfile={(slug) => go("teamProfile", slug)} />
         <GlobalJumpToTop screen={screen} />
-        <CrisisBar chatMode={screen === "chat" && activeChar === "lila"} />
+        <CrisisBar />
       </div>
       {shareMsg && (
         <div role="status" aria-live="polite" style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 280,
@@ -2214,7 +2214,7 @@ function StyleTag() {
       .rh-guide-chat-send{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(145deg,#2e8578,#4d9f68);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;box-shadow:0 6px 14px rgba(46,133,120,.24)}
       .rh-guide-chat-send:disabled{opacity:.42;cursor:default;box-shadow:none}
       @media (max-width:560px){.rh-guide-chat{padding-left:0;padding-right:0}.rh-guide-chat-header{top:2px;border-radius:18px}.rh-guide-chat-messages{border-radius:22px;padding:14px 8px;min-height:260px}.rh-guide-chat-bubble{max-width:88%;font-size:15px}.rh-guide-chat-support{margin-top:48px!important;width:100%}.rh-guide-chat-composer{margin-top:64px;width:100%;border-radius:22px}.rh-guide-chat-tool{width:40px;height:40px}.rh-guide-chat-send{width:42px;height:42px}}
-      .rh-guide-chat-lila{max-width:520px;padding-bottom:96px;background:#f4f3e9;border-radius:24px;overflow:hidden}
+      .rh-guide-chat-lila{max-width:520px;padding-bottom:0;background:#f4f3e9;border-radius:24px;overflow:hidden}
       .rh-guide-chat-lila .rh-guide-chat-header{top:0;border-radius:0;border-left:0;border-right:0;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(10,50,35,.08)}
       .rh-guide-chat-lila .rh-guide-chat-avatar{width:44px;height:44px;border-radius:50%;border:2px solid #fdeeda;box-shadow:none}
       .rh-guide-chat-lila .rh-guide-chat-messages{background:#f4f3e9;border:0;border-radius:0;padding:18px 16px 120px;gap:14px;min-height:420px}
@@ -2230,11 +2230,11 @@ function StyleTag() {
       .rh-lila-chips{display:flex;flex-wrap:wrap;gap:8px;padding-left:43px}
       .rh-lila-chips button{border:1.5px solid #cfe0d2;background:#fff;color:#17352a;font-weight:700;font-size:13px;padding:9px 13px;border-radius:999px;box-shadow:0 2px 6px rgba(10,50,35,.07)}
       .rh-guide-chat-lila .rh-guide-chat-bubble{font-size:15px;line-height:1.5;box-shadow:0 2px 8px rgba(10,50,35,.06)}
-      .rh-guide-chat-lila .rh-guide-chat-composer{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:45;width:min(calc(100vw - 32px),488px);margin:0;padding:8px;border-radius:22px;background:rgba(255,255,255,.96);box-shadow:0 -8px 24px rgba(10,50,35,.14)}
+      .rh-guide-chat-lila .rh-guide-chat-composer{position:static;left:auto;bottom:auto;transform:none;z-index:auto;width:100%;margin:12px auto 0;padding:8px;border-radius:22px;background:rgba(255,255,255,.96);box-shadow:0 8px 20px rgba(10,50,35,.12)}
       .rh-guide-chat-lila .rh-guide-chat-send{transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease}
       .rh-guide-chat-lila .rh-guide-chat-send[aria-label="Tap again to send"]{transform:scale(1.08);box-shadow:0 0 0 5px rgba(46,158,99,.20),0 6px 14px rgba(46,133,120,.32)}
       .rh-guide-chat-lila .rh-guide-chat-support{display:none}
-      @media (max-width:560px){.rh-guide-chat-lila{border-radius:0}.rh-guide-chat-lila .rh-guide-chat-messages{padding-left:10px;padding-right:10px}.rh-guide-chat-lila .rh-guide-chat-composer{width:calc(100vw - 16px);border-radius:18px}.rh-lila-privacy{padding-left:43px}}
+      @media (max-width:560px){.rh-guide-chat-lila{border-radius:0}.rh-guide-chat-lila .rh-guide-chat-messages{padding-left:10px;padding-right:10px}.rh-guide-chat-lila .rh-guide-chat-composer{width:100%;border-radius:18px}.rh-lila-privacy{padding-left:43px}}
 
     `}</style>
   );
@@ -2365,10 +2365,10 @@ function CrisisInterception({ onDismiss }) {
 }
 
 /* ---------- crisis bar (every screen) ---------- */
-function CrisisBar({ chatMode = false }) {
+function CrisisBar() {
   const [open, setOpen] = useState(false);
   return (
-    <div style={{ position: "fixed", left: 0, right: 0, bottom: chatMode ? 78 : 0, zIndex: 50, display: "flex",
+    <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, display: "flex",
       justifyContent: "center", padding: "0 12px 12px", pointerEvents: "none" }}>
       <div style={{ width: "100%", maxWidth: 460, pointerEvents: "auto" }}>
         {open ? (
