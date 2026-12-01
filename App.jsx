@@ -6271,6 +6271,71 @@ function PrivacyLink({ style, variant }) {
   );
 }
 
+/* ---------- terms of service (link + modal, drops in anywhere) ---------- */
+function TermsLink({ style, variant }) {
+  const [open, setOpen] = useState(false);
+  const section = (title, children) => (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 4, color: T.greenDk }}>{title}</div>
+      <div style={{ fontSize: 13.5, color: T.ink, lineHeight: 1.55 }}>{children}</div>
+    </div>
+  );
+  return (
+    <>
+      {variant === "menu" ? (
+        <button onClick={() => setOpen(true)} style={{ width: "100%", background: T.card, borderRadius: 16, padding: 15,
+          boxShadow: T.soft, border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 12, textAlign: "left" }}>
+          <div style={{ width: 38, height: 38, borderRadius: 12, background: "#f4efe5", display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <FileText size={18} color="#8a6a3f" />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>Terms of Service</div>
+            <div style={{ fontSize: 12.5, color: T.sub }}>The rules and limits for using the Hub</div>
+          </div>
+          <ChevronRight size={20} color={T.sub} />
+        </button>
+      ) : (
+        <button onClick={() => setOpen(true)} style={{ background: "none", border: "none", color: T.green,
+          cursor: "pointer", fontSize: 12.5, fontWeight: 600, textDecoration: "underline", padding: 0, ...(style || {}) }}>
+          Terms of Service
+        </button>
+      )}
+      {open && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(44,42,51,0.45)",
+          display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}>
+          <div className="rh-in" style={{ width: "100%", maxWidth: 460, maxHeight: "88vh", overflowY: "auto",
+            background: T.card, borderRadius: 22, boxShadow: T.lift, position: "relative", padding: "22px 20px" }}>
+            <button onClick={() => setOpen(false)} aria-label="Close" style={{ position: "absolute", top: 12, right: 12, width: 38, height: 38, borderRadius: "50%",
+              border: "none", background: "#f3eef7", color: T.ink, cursor: "pointer", display: "grid", placeItems: "center" }}>
+              <X size={19} />
+            </button>
+            <h2 style={{ fontSize: 20, margin: "0 0 5px", paddingRight: 30 }}>Terms of Service</h2>
+            <p style={{ fontSize: 12.5, color: T.sub, margin: "0 0 16px", lineHeight: 1.45 }}>The Resilience Hub · Effective 1 December 2026</p>
+            <div style={{ background: "#fff4d6", border: "1px solid #f0d493", borderRadius: 15, padding: 13, marginBottom: 16, color: "#6b5118", fontSize: 13.5, lineHeight: 1.5, fontWeight: 700 }}>
+              Please read these terms before using the Hub. The Hub is a wellbeing and support tool — not an emergency, medical, psychological, legal, or financial advice service.
+            </div>
+            {section("1. Agreement and eligibility", <>By accessing or using The Resilience Hub, you agree to these Terms of Service and our Privacy & security notice. If you do not agree, please do not use the Hub. You must be able to enter a binding agreement where you live. If you are using the Hub for someone else, you confirm that you are authorised to do so.</>)}
+            {section("2. What the Hub provides", <>The Hub offers AI-guided conversations, wellbeing tools, a private journal, an optional personalised plan, games, resources, notifications, community spaces, support messages, and information about the Resilience & Recovery Program. Some features require an account; some may be available in guest or testing mode. Features may change, be unavailable, or be withdrawn.</>)}
+            {section("3. Safety and professional limits", <>AI guides are not people and do not provide diagnosis, treatment, therapy, crisis intervention, medical care, or guaranteed accurate advice. Do not rely on the Hub for an urgent or safety-critical decision. If you may act on thoughts of harming yourself or someone else, are in immediate danger, or need urgent medical help, call 000 or contact an appropriate emergency or crisis service. Information about third-party services, clinicians, books, videos, and organisations is for general information and is not an endorsement or a substitute for professional advice.</>)}
+            {section("4. AI-generated content", <>AI responses can be incomplete, incorrect, outdated, biased, or unsuitable for your circumstances. You are responsible for deciding what to do with them and for checking important information with a qualified professional or official source. Do not submit passwords, payment details, private keys, highly identifying information, or anything you would not want processed by the AI and voice providers described in the Privacy & security notice.</>)}
+            {section("5. Accounts and security", <>You are responsible for the accuracy of information you provide and for keeping your account credentials, recovery answers, and devices secure. Do not share your account or impersonate another person. You must promptly tell us if you believe your account has been accessed without permission. We may limit or suspend access where reasonably necessary to protect people, the Hub, or other users.</>)}
+            {section("6. Your content and respectful use", <>You retain your rights in content you submit. You give the Hub the limited permission needed to host, store, transmit, display, moderate, support, and technically process that content to provide the features you choose. Do not use the Hub to threaten, harass, exploit, deceive, dox, stalk, impersonate, or endanger anyone; upload unlawful or malicious material; infringe another person's rights; attempt to bypass access controls; scrape or disrupt the service; or use community spaces to solicit or share unsafe content. You are responsible for what you submit and share.</>)}
+            {section("7. Community spaces and messages", <>Campfire and other community features may connect you with other members. Do not assume that anything shared with another member is confidential, and do not share another person's identity or content outside the space. Support, bug, feedback, appointment, and program submissions may be read by authorised Resilience Hub staff for the purpose you choose and may be retained as described in the Privacy & security notice.</>)}
+            {section("8. Program, appointments, and external services", <>Submitting an intake or appointment request does not guarantee acceptance, an appointment, a place in a program, or a particular outcome. Separate forms, consent documents, clinicians, service providers, shops, media platforms, and linked websites may have their own terms, prices, eligibility rules, privacy practices, and availability. You use those services at your own discretion and subject to their terms.</>)}
+            {section("9. Notifications and communications", <>If you enable push notifications or contact features, you consent to receiving service-related messages such as updates, replies, reminders, and safety or account notices. Delivery depends on your device, network, browser, and third-party providers. Do not put sensitive content in notification settings or messages intended for a shared or unlocked device.</>)}
+            {section("10. Intellectual property", <>The Hub, its software, design, branding, text, illustrations, guides, audio, and other materials are owned by or licensed to The Resilience Hub and are protected by applicable law. We give you a limited, personal, non-exclusive, non-transferable permission to use the Hub for its intended purpose. You may not copy, sell, repackage, reverse engineer, or commercially exploit the Hub or its materials except where the law permits.</>)}
+            {section("11. Availability, changes, and termination", <>We may update these terms and the Hub from time to time. The updated version will be posted in the Hub with a new effective date. We may pause, restrict, or end features or access, including for misuse, security, legal, or operational reasons. You may stop using the Hub and request deletion as described in the Privacy & security notice. Provisions that should reasonably continue after termination will continue.</>)}
+            {section("12. Disclaimers and liability", <>To the maximum extent permitted by law, the Hub is provided on an “as is” and “as available” basis, without a promise that it will be uninterrupted, secure, error-free, or suitable for every purpose. To the maximum extent permitted by law, The Resilience Hub and its operators are not liable for indirect, incidental, special, consequential, or reliance losses arising from use of the Hub or third-party services. Nothing in these terms excludes, restricts, or modifies a right or remedy that cannot lawfully be excluded under the Australian Consumer Law or other applicable law.</>)}
+            {section("13. Australian law", <>These terms are governed by the laws of New South Wales, Australia. The courts of New South Wales have non-exclusive jurisdiction, subject to any mandatory rights you have under applicable consumer or privacy law.</>)}
+            {section("14. Contact", <>Questions, accessibility requests, privacy questions, and requests about these terms can be sent to <a href="mailto:resiliencehubnsw@gmail.com" style={{ color: T.greenDk, fontWeight: 800 }}>resiliencehubnsw@gmail.com</a>. Please do not email passwords, recovery keys, private encryption keys, or urgent crisis disclosures.</>)}
+            <div style={{ marginTop: 14 }}><Btn onClick={() => setOpen(false)}>Close</Btn></div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function PrivacyVaultGate({ status, onCreate, onUnlock, onStartFreshVault, deviceUnlockEnabled = false, onSetDeviceUnlock }) {
   const [mode, setMode] = useState(status === "needs_setup" ? "create" : "unlock");
   const [passphrase, setPassphrase] = useState("");
@@ -6396,6 +6461,8 @@ function Consent({ onAgree }) {
         </div>
         <div style={{ textAlign: "center", marginTop: 10 }}>
           <PrivacyLink />
+          <span style={{ color: T.sub, padding: "0 7px" }}>·</span>
+          <TermsLink />
         </div>
         <Disclaimer />
       </div>
@@ -7871,6 +7938,7 @@ function FrostedHubMenu({ open, onClose, voiceOn, onToggleVoice, authEnabled, is
             </button>
           ))}
         </nav>
+        <div style={{ display: "grid", gap: 9, marginTop: 9 }}><TermsLink variant="menu" /></div>
         <div style={{ textAlign: "center", padding: "18px 8px 1px", color: T.greenDk }}><Sprout size={20} strokeWidth={2.2} /><div style={{ marginTop: 5, color: T.sub, fontSize: 11.5, lineHeight: 1.35 }}>You never have to<br />walk it alone</div></div>
       </aside>
     </div>
