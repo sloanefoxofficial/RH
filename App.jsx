@@ -5712,9 +5712,10 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
     <>
       <Brand right={<BackBtn onBack={onBack} />} />
       <SectionTitle>What the guides remember</SectionTitle>
-      <p style={{ fontSize: 13.5, color: T.sub, margin: "0 2px 14px", lineHeight: 1.5 }}>
-        Each guide keeps its own private notes by default. You stay in control: share one note once, allow a guide to use another guide's relevant notes until you revoke it, or keep everything separate. Sensitive things (like anything about feeling unsafe) are never kept here.
-      </p>
+      <div style={{ color: "#eaf7ef", fontSize: 15.5, fontWeight: 500, margin: "0 2px 16px", lineHeight: 1.58, textShadow: "0 1px 2px rgba(0,45,34,0.25)" }}>
+        <p style={{ margin: "0 0 9px" }}><strong>How it works:</strong> Each guide keeps its own private notes by default. A guide only receives another guide's notes when you choose to share them.</p>
+        <p style={{ margin: 0 }}><strong>How to edit:</strong> Tap the note under the guide's name, change the wording, then tap <strong>Save changes</strong>. You can share one note once, allow ongoing sharing, or revoke sharing at any time. Sensitive things, such as feeling unsafe, are never saved as memories.</p>
+      </div>
 
       <div style={{ background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, marginBottom: 14, display: "flex", alignItems: "center", gap: 12 }}>
         <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>Let the guides remember me</div><div style={{ fontSize: 12.5, color: T.sub }}>{on ? "On — private notes are kept per guide" : "Off — nothing new is remembered or shared"}</div></div>
