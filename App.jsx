@@ -1991,7 +1991,7 @@ export default function App() {
         ) : null}
         <AppAttributionCard onOpenProfile={(slug) => go("teamProfile", slug)} />
         <GlobalJumpToTop screen={screen} />
-        <CrisisBar />
+        <CrisisBar chatMode={screen === "chat" && activeChar === "lila"} />
       </div>
       {shareMsg && (
         <div role="status" aria-live="polite" style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 280,
@@ -2365,10 +2365,10 @@ function CrisisInterception({ onDismiss }) {
 }
 
 /* ---------- crisis bar (every screen) ---------- */
-function CrisisBar() {
+function CrisisBar({ chatMode = false }) {
   const [open, setOpen] = useState(false);
   return (
-    <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, display: "flex",
+    <div style={{ position: "fixed", left: 0, right: 0, bottom: chatMode ? 78 : 0, zIndex: 50, display: "flex",
       justifyContent: "center", padding: "0 12px 12px", pointerEvents: "none" }}>
       <div style={{ width: "100%", maxWidth: 460, pointerEvents: "auto" }}>
         {open ? (
