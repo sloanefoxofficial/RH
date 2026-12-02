@@ -82,6 +82,7 @@ async function sset(key, val) {
 
 const JOURNAL_PIN_STORAGE_KEY = "rh_journal_pin_v1";
 const vaultMetaStorageKey = (userId) => userId ? `rh_vault_meta_${userId}` : "rh_vault_meta";
+const accountStorageKey = (name, userId) => userId ? `${name}_${userId}` : name;
 
 // The PIN remains device-local and only its one-way digest is stored. This is
 // a privacy screen lock for the Journal, not encryption of the journal data.
@@ -608,20 +609,20 @@ function useActivityTracking({ session, screen, displayName, enabled, ready }) {
 
   useEffect(() => {
     if (!supabase || !session?.user?.id || !enabled || !ready || !activeRef.current || document.visibilityState !== "visible") return;
-    const previousSection = sectionRef.current;
     const nextSection = activitySectionForScreen(screen);
-    if (previousSection === nextSection) return;
+    if (sectionRef.current === nextSection) return;
     const now = Date.now();
     const id = activitySessionRef.current;
-    activeRef.current = false;
-    activitySessionRef.current = null;
-    const stamp = new Date(now).toISOString();
-    if (id) writeQueueRef.current = writeQueueRef.current.then(() => supabase.from("rh_usage_sessions").update({ ended_at: stamp, last_seen_at: stamp, section: previousSection }).eq("id", id).eq("user_id", session.user.id));
     sectionRef.current = nextSection;
-    activeRef.current = true;
     lastActivityAtRef.current = now;
-    const newId = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    writeQueueRef.current = writeQueueRef.current.then(() => supabase.from("rh_usage_sessions").insert({ id: newId, user_id: session.user.id, started_at: stamp, last_seen_at: stamp, section: nextSection })).then(() => { activitySessionRef.current = newId; });
+    // Navigation is not a new visit. Keep one active session and update its
+    // broad section so route changes cannot inflate usage totals.
+    if (id) {
+      const stamp = new Date(now).toISOString();
+      writeQueueRef.current = writeQueueRef.current.then(() => supabase.from("rh_usage_sessions")
+        .update({ last_seen_at: stamp, section: nextSection })
+        .eq("id", id).eq("user_id", session.user.id));
+    }
   }, [screen, enabled, ready, session?.user?.id]);
 }
 
@@ -754,7 +755,20 @@ export default function App() {
     if (!localePack) return;
     localizeDom(appRootRef.current, localePack);
   }, [localePack, screen]);
-  const activityDisplayName = profile?.name || session?.user?.user_metadata?.full_name || "Member";
+  const [accountPreferredName, setAccountPreferredName] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    const account = session?.user;
+    if (!account?.id || !supabase) { setAccountPreferredName(""); return undefined; }
+    (async () => {
+      const { data } = await supabase.from("profiles").select("preferred_name").eq("id", account.id).maybeSingle();
+      if (!cancelled) setAccountPreferredName(String(data?.preferred_name || "").trim());
+    })();
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
+  const metadataName = session?.user?.user_metadata?.preferred_name || session?.user?.user_metadata?.full_name || session?.user?.user_metadata?.name || "";
+  const localName = String(profile?.name || "").trim();
+  const activityDisplayName = accountPreferredName || metadataName || (localName && localName.toLowerCase() !== "friend" ? localName : "Unnamed member");
   useActivityTracking({ session, screen, displayName: activityDisplayName, enabled: activityTrackingOn, ready: ready && authChecked && !guestMode });
   const [vaultMeta, setVaultMeta] = useState(null);
   const [vaultKey, setVaultKey] = useState(null);
@@ -773,15 +787,17 @@ export default function App() {
   // client-side vault. Legacy encrypted accounts still use the old key until
   // they are explicitly migrated or reset.
   const secureLocalGet = useCallback(async (name) => {
-    const raw = await sget(name);
+    const storageKey = accountStorageKey(name, authEnabled && sessionRef.current?.user?.id && !guestMode ? sessionRef.current.user.id : null);
+    const raw = await sget(storageKey);
     if (raw == null) return null;
     if (!isEncrypted(raw)) return raw;
     if (!vaultKeyRef.current) return null;
-    try { return await decryptJson(raw, vaultKeyRef.current, name); } catch { return null; }
-  }, []);
+    try { return await decryptJson(raw, vaultKeyRef.current, storageKey); } catch { return null; }
+  }, [guestMode]);
   const secureLocalSet = useCallback(async (name, value) => {
-    await sset(name, value);
-  }, []);
+    const storageKey = accountStorageKey(name, authEnabled && sessionRef.current?.user?.id && !guestMode ? sessionRef.current.user.id : null);
+    await sset(storageKey, value);
+  }, [guestMode]);
   const persistSensitiveCache = useCallback(async (name, value) => {
     if (authEnabled && sessionRef.current?.user?.id && !guestMode) {
       try { localStorage.removeItem(name); } catch {}
@@ -1456,7 +1472,10 @@ export default function App() {
       if (accountId) localStorage.removeItem("rh_vault_meta");
     } catch {}
     for (const k of ["rh_profile", "rh_answers", "rh_plan", "rh_progress", "rh_journal", "rh_chats", "rh_memories", "rh_memory_on", JOURNAL_PIN_STORAGE_KEY]) {
-      try { localStorage.removeItem(k); } catch {}
+      try {
+        localStorage.removeItem(k);
+        if (accountId) localStorage.removeItem(accountStorageKey(k, accountId));
+      } catch {}
     }
     try {
       sessionStorage.removeItem(LAST_SCREEN_STORAGE_KEY(accountId));
@@ -4375,30 +4394,56 @@ function formatDuration(seconds) {
   const remainder = minutes % 60;
   return remainder ? `${hours}h ${remainder}m` : `${hours}h`;
 }
+function sydneyDayStart(date = new Date()) {
+  const wall = new Date(date.toLocaleString("en-US", { timeZone: "Australia/Sydney" }));
+  const offset = wall.getTime() - date.getTime();
+  wall.setHours(0, 0, 0, 0);
+  return new Date(wall.getTime() - offset);
+}
+function mergedActivitySeconds(rows, now, rangeStart = null, rangeEnd = now) {
+  const intervals = (rows || []).map((row) => {
+    const start = new Date(row.started_at).getTime();
+    const lastSeen = new Date(row.last_seen_at || row.started_at).getTime();
+    const end = row.ended_at ? new Date(row.ended_at).getTime() : Math.min(now, lastSeen + ACTIVITY_ACTIVE_WINDOW_MS);
+    return { start: Math.max(start, rangeStart ?? start), end: Math.min(end, rangeEnd) };
+  }).filter((interval) => interval.end > interval.start).sort((a, b) => a.start - b.start || a.end - b.end);
+  let total = 0;
+  let current = null;
+  intervals.forEach((interval) => {
+    if (!current) { current = interval; return; }
+    if (interval.start <= current.end + 1000) current.end = Math.max(current.end, interval.end);
+    else { total += current.end - current.start; current = interval; }
+  });
+  if (current) total += current.end - current.start;
+  return total / 1000;
+}
 function AdminActivity({ onBack }) {
   const [presence, setPresence] = useState(null);
   const [sessions, setSessions] = useState(null);
+  const [profiles, setProfiles] = useState([]);
   const [error, setError] = useState("");
   const [refreshedAt, setRefreshedAt] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      if (!supabase) { setPresence([]); setSessions([]); setRefreshedAt(new Date()); return; }
+      if (!supabase) { setPresence([]); setSessions([]); setProfiles([]); setRefreshedAt(new Date()); return; }
       setError("");
       const cutoff = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000).toISOString();
-      const [{ data: live, error: liveError }, { data: usage, error: usageError }] = await Promise.all([
+      const [{ data: live, error: liveError }, { data: usage, error: usageError }, { data: profileRows, error: profileError }] = await Promise.all([
         supabase.from("rh_activity_presence").select("user_id,display_name,section,last_seen_at,session_started_at").order("last_seen_at", { ascending: false }),
         supabase.from("rh_usage_sessions").select("id,user_id,started_at,ended_at,last_seen_at,section").gte("started_at", cutoff).order("started_at", { ascending: false }),
+        supabase.from("profiles").select("id,preferred_name").order("created_at", { ascending: false }),
       ]);
-      if (liveError || usageError) throw new Error(liveError?.message || usageError?.message || "Unable to load activity.");
-      setPresence(live || []); setSessions(usage || []); setRefreshedAt(new Date());
-    } catch (e) { setError(e?.message || "Unable to load activity data."); setPresence([]); setSessions([]); }
+      if (liveError || usageError || profileError) throw new Error(liveError?.message || usageError?.message || profileError?.message || "Unable to load activity.");
+      setPresence(live || []); setSessions(usage || []); setProfiles(profileRows || []); setRefreshedAt(new Date());
+    } catch (e) { setError(e?.message || "Unable to load activity data."); setPresence([]); setSessions([]); setProfiles([]); }
     finally { setRefreshing(false); }
   }, []);
   useEffect(() => { load(); const timer = setInterval(load, 60 * 1000); return () => clearInterval(timer); }, [load]);
   const active = (presence || []).filter((row) => Date.now() - new Date(row.last_seen_at).getTime() <= ACTIVITY_ACTIVE_WINDOW_MS);
-  const userNames = Object.fromEntries((presence || []).map((row) => [row.user_id, row.display_name || "Member"]));
+  const profileNames = Object.fromEntries((profiles || []).map((row) => [row.id, String(row.preferred_name || "").trim()]));
+  const userNames = Object.fromEntries((presence || []).map((row) => [row.user_id, profileNames[row.user_id] || (row.display_name && row.display_name !== "friend" ? row.display_name : "Unnamed member")]));
   const now = Date.now();
   const durationFor = (row) => {
     const start = new Date(row.started_at).getTime();
@@ -4407,20 +4452,24 @@ function AdminActivity({ onBack }) {
     return Math.max(0, (end - start) / 1000);
   };
   const usage = sessions || [];
-  const totalFor = (rangeMs) => usage.filter((row) => now - new Date(row.started_at).getTime() <= rangeMs).reduce((sum, row) => sum + durationFor(row), 0);
+  const todayStart = sydneyDayStart(new Date(now)).getTime();
+  const rangeStartFor = (days) => days === 1 ? todayStart : todayStart - (days - 1) * 24 * 60 * 60 * 1000;
+  const totalFor = (days) => mergedActivitySeconds(usage, now, rangeStartFor(days), now);
   const memberStats = Object.values(usage.reduce((all, row) => {
     const key = row.user_id || "unknown";
     if (!all[key]) all[key] = { id: key, name: userNames[key] || "Member", day: 0, week: 0, month: 0, sections: Object.fromEntries(ACTIVITY_SECTIONS.map((section) => [section, 0])) };
     const age = now - new Date(row.started_at).getTime();
-    const seconds = durationFor(row);
-    if (age <= 24 * 60 * 60 * 1000) all[key].day += seconds;
-    if (age <= 7 * 24 * 60 * 60 * 1000) all[key].week += seconds;
-    if (age <= 30 * 24 * 60 * 60 * 1000) { all[key].month += seconds; if (all[key].sections[row.section] !== undefined) all[key].sections[row.section] += seconds; }
+    if (age <= 30 * 24 * 60 * 60 * 1000) {
+      all[key].month = mergedActivitySeconds(usage.filter((item) => item.user_id === key), now, rangeStartFor(30), now);
+      all[key].week = mergedActivitySeconds(usage.filter((item) => item.user_id === key), now, rangeStartFor(7), now);
+      all[key].day = mergedActivitySeconds(usage.filter((item) => item.user_id === key), now, rangeStartFor(1), now);
+      ACTIVITY_SECTIONS.forEach((section) => { all[key].sections[section] = mergedActivitySeconds(usage.filter((item) => item.user_id === key && item.section === section), now, rangeStartFor(30), now); });
+    }
     return all;
   }, {})).sort((a, b) => b.month - a.month);
   const qualifiedMembers = memberStats.filter((row) => row.month > ACTIVITY_REPORT_THRESHOLD_SECONDS);
   const byBucket = { Morning: 0, Afternoon: 0, Evening: 0, "Late night": 0 };
-  usage.forEach((row) => { const hour = new Date(row.started_at).getHours(); const bucket = hour >= 5 && hour < 12 ? "Morning" : hour >= 12 && hour < 17 ? "Afternoon" : hour >= 17 && hour < 22 ? "Evening" : "Late night"; byBucket[bucket] += durationFor(row); });
+  usage.forEach((row) => { const hour = Number(new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", hour: "numeric", hour12: false }).format(new Date(row.started_at))); const bucket = hour >= 5 && hour < 12 ? "Morning" : hour >= 12 && hour < 17 ? "Afternoon" : hour >= 17 && hour < 22 ? "Evening" : "Late night"; byBucket[bucket] += durationFor(row); });
   return (
     <>
       <Brand right={<BackBtn onBack={onBack} label="Admin" />} />
@@ -4435,11 +4484,11 @@ function AdminActivity({ onBack }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 18 }}>
         {presence === null && <div style={{ color: T.sub, fontSize: 13 }}>Loading…</div>}
         {presence && active.length === 0 && <div style={{ background: T.card, borderRadius: 14, padding: 13, color: T.sub, fontSize: 13 }}>Nobody is active right now.</div>}
-        {active.map((row) => <div key={row.user_id} style={{ background: T.card, borderRadius: 14, padding: 13, boxShadow: T.soft, display: "flex", alignItems: "center", gap: 10 }}><div style={{ width: 9, height: 9, borderRadius: "50%", background: T.green, flexShrink: 0 }} /><div style={{ flex: 1 }}><div style={{ fontWeight: 750, fontSize: 13.5 }}>{row.display_name || "Member"}</div><div style={{ color: T.sub, fontSize: 12 }}>{row.section} · {formatActivityAge(row.last_seen_at)}</div></div></div>)}
+        {active.map((row) => <div key={row.user_id} style={{ background: T.card, borderRadius: 14, padding: 13, boxShadow: T.soft, display: "flex", alignItems: "center", gap: 10 }}><div style={{ width: 9, height: 9, borderRadius: "50%", background: T.green, flexShrink: 0 }} /><div style={{ flex: 1 }}><div style={{ fontWeight: 750, fontSize: 13.5 }}>{userNames[row.user_id] || "Unnamed member"}</div><div style={{ color: T.sub, fontSize: 12 }}>{row.section} · {formatActivityAge(row.last_seen_at)}</div></div></div>)}
       </div>
       <div style={{ fontSize: 15, color: T.greenDk, fontWeight: 900, letterSpacing: 0.7, textTransform: "uppercase", margin: "7px 2px 10px" }}>Usage overview</div>
       <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}>
-        {[['Today', 24 * 60 * 60 * 1000], ['Last 7 days', 7 * 24 * 60 * 60 * 1000], ['Last 30 days', 30 * 24 * 60 * 60 * 1000]].map(([label, ms]) => <div key={label} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: label === "Last 30 days" ? "none" : `1px solid ${T.line}`, fontSize: 13.5 }}><span>{label}</span><strong>{formatDuration(totalFor(ms))}</strong></div>)}
+        {[['Today', 1], ['Last 7 days', 7], ['Last 30 days', 30]].map(([label, days]) => <div key={label} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: label === "Last 30 days" ? "none" : `1px solid ${T.line}`, fontSize: 13.5 }}><span>{label}</span><strong>{formatDuration(totalFor(days))}</strong></div>)}
       </div>
       <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 750, marginBottom: 4 }}>Usage by member</div><div style={{ color: T.sub, fontSize: 12, lineHeight: 1.45, marginBottom: 8 }}>Section detail appears only after more than 10 minutes of counted active use in the last 30 days.</div>{memberStats.length === 0 ? <div style={{ color: T.sub, fontSize: 13 }}>No usage sessions recorded yet.</div> : memberStats.map((row) => <div key={row.id} style={{ padding: "9px 0", borderBottom: `1px solid ${T.line}` }}><div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 5 }}>{row.name}</div><div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5, fontSize: 11.5, color: T.sub }}><span>Day <strong style={{ color: T.ink }}>{formatDuration(row.day)}</strong></span><span>Week <strong style={{ color: T.ink }}>{formatDuration(row.week)}</strong></span><span>Month <strong style={{ color: T.ink }}>{formatDuration(row.month)}</strong></span></div></div>)}</div>
       <div style={{ background: T.card, borderRadius: 16, padding: 14, boxShadow: T.soft, marginBottom: 12 }}><div style={{ fontWeight: 750, marginBottom: 4 }}>Section engagement</div><div style={{ color: T.sub, fontSize: 12, lineHeight: 1.45, marginBottom: 8 }}>Broad categories only. Members under the 10-minute threshold are not listed here.</div>{qualifiedMembers.length === 0 ? <div style={{ color: T.sub, fontSize: 13 }}>No member has passed the 10-minute reporting threshold yet.</div> : qualifiedMembers.map((row) => <div key={row.id} style={{ padding: "9px 0", borderBottom: `1px solid ${T.line}` }}><div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 6 }}>{row.name}</div><div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "5px 10px", fontSize: 12, color: T.sub }}>{ACTIVITY_SECTIONS.filter((section) => row.sections[section] > 0).map((section) => <span key={section}>{section} <strong style={{ color: T.ink }}>{formatDuration(row.sections[section])}</strong></span>)}</div></div>)}</div>
