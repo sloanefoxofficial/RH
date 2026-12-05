@@ -8213,6 +8213,15 @@ function TestimonialsPage({ session, profile, onBack }) {
       <h1 style={{ position: "relative", margin: "10px 0 8px", color: T.greenDk, fontSize: 29, lineHeight: 1.08 }}>What the Hub means to people</h1>
       <p style={{ position: "relative", margin: 0, color: T.sub, fontSize: 14, lineHeight: 1.55 }}>Real words from people who have spent time here. Read at your own pace, then add your own voice if you’d like to help someone else feel less alone.</p>
     </section>
+    <div style={{ margin: "24px 0 10px", color: T.greenDk, fontSize: 21, fontWeight: 900 }}>Member voices</div>
+    {loading ? <div style={{ background: "#fff", borderRadius: 16, padding: 16, color: T.sub, fontSize: 13 }}>Loading testimonials…</div> : <div style={{ display: "grid", gap: 10 }}>
+      {testimonials.map((item) => <article key={item.id} style={{ background: item.placeholder ? "linear-gradient(135deg, #fffaf1, #fff)" : "#fff", border: `1px solid ${item.placeholder ? "#eadbbd" : T.line}`, borderRadius: 19, padding: 16, boxShadow: T.soft, opacity: item.placeholder ? 0.88 : 1 }}>
+        <div style={{ color: item.placeholder ? "#a47c1f" : "#a64f78", fontSize: 28, fontFamily: "Georgia, serif", lineHeight: 0.8 }}>“</div>
+        <p style={{ margin: "6px 0 13px", color: T.ink, fontSize: 14, lineHeight: 1.58, whiteSpace: "pre-wrap" }}>{item.body}</p>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, color: T.sub, fontSize: 12.5 }}><span style={{ width: 30, height: 30, borderRadius: 999, background: item.placeholder ? "#f4e5bb" : "#f1dce7", display: "grid", placeItems: "center", color: item.placeholder ? "#9a7419" : "#a64f78", fontWeight: 900 }}>{String(item.display_name || "?").slice(0, 1).toUpperCase()}</span><span><strong style={{ color: T.ink }}>{item.display_name}</strong><br />{item.country}</span></div>
+      </article>)}
+    </div>}
+    <div style={{ margin: "24px 0 10px", color: T.greenDk, fontSize: 21, fontWeight: 900 }}>Share your experience</div>
     <div style={{ marginTop: 14, background: "#fffdf7", border: `1px solid ${T.line}`, borderRadius: 20, padding: 16, boxShadow: T.soft }}>
       <div style={{ color: "#a64f78", fontSize: 10.5, fontWeight: 900, letterSpacing: 1, textTransform: "uppercase" }}>Share your experience</div>
       <h2 style={{ margin: "5px 0 6px", color: T.ink, fontSize: 20 }}>Your words might help someone take the next step</h2>
@@ -8225,14 +8234,6 @@ function TestimonialsPage({ session, profile, onBack }) {
       </form>
       {status && <div role="status" aria-live="polite" style={{ marginTop: 11, background: status.startsWith("Thank") ? "#edf8f0" : "#fff7ed", border: `1px solid ${status.startsWith("Thank") ? "#cce7d2" : "#edd9bc"}`, borderRadius: 13, padding: "10px 12px", color: T.ink, fontSize: 12.5, lineHeight: 1.45 }}>{status}</div>}
     </div>
-    <div style={{ margin: "24px 0 10px", color: T.greenDk, fontSize: 21, fontWeight: 900 }}>Member voices</div>
-    {loading ? <div style={{ background: "#fff", borderRadius: 16, padding: 16, color: T.sub, fontSize: 13 }}>Loading testimonials…</div> : <div style={{ display: "grid", gap: 10 }}>
-      {testimonials.map((item) => <article key={item.id} style={{ background: item.placeholder ? "linear-gradient(135deg, #fffaf1, #fff)" : "#fff", border: `1px solid ${item.placeholder ? "#eadbbd" : T.line}`, borderRadius: 19, padding: 16, boxShadow: T.soft, opacity: item.placeholder ? 0.88 : 1 }}>
-        <div style={{ color: item.placeholder ? "#a47c1f" : "#a64f78", fontSize: 28, fontFamily: "Georgia, serif", lineHeight: 0.8 }}>“</div>
-        <p style={{ margin: "6px 0 13px", color: T.ink, fontSize: 14, lineHeight: 1.58, whiteSpace: "pre-wrap" }}>{item.body}</p>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, color: T.sub, fontSize: 12.5 }}><span style={{ width: 30, height: 30, borderRadius: 999, background: item.placeholder ? "#f4e5bb" : "#f1dce7", display: "grid", placeItems: "center", color: item.placeholder ? "#9a7419" : "#a64f78", fontWeight: 900 }}>{String(item.display_name || "?").slice(0, 1).toUpperCase()}</span><span><strong style={{ color: T.ink }}>{item.display_name}</strong><br />{item.country}</span></div>
-      </article>)}
-    </div>}
     <p style={{ margin: "14px 2px 28px", color: T.sub, fontSize: 11.5, lineHeight: 1.45 }}>Testimonials are shared by app users. Please avoid including private contact details or information that could identify another person.</p>
   </>;
 }
