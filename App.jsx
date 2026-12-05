@@ -18,8 +18,6 @@ import { DEFAULT_UI_LANGUAGE, UI_LANGUAGES, getUiLanguage, isUiLanguage, loadLoc
  * ------------------------------------------------------------------ */
 
 
-const EMPTY_SAFETY_PLAN = { warningSigns: "", coping: "", distractions: "", supports: "", professionals: "000 — Emergency\nLifeline — 13 11 14\nSuicide Call Back Service — 1300 659 467", environment: "", reasons: "" };
-
 const T = {
   bgTop: "#0c5a4d", bgMid: "#cbd9c4", bgBot: "#f7f0df",
   card: "#fffdf7", ink: "#244238", sub: "#5f7468",
@@ -45,7 +43,7 @@ const SCREEN_BACK_LABELS = {
   guides: "Guides", chat: "Guide Chat", toolkit: "Toolkit", journal: "Private Journal",
   resources: "Support Directory", virtualSupport: "Hub", campfire: "Hub", supportUs: "Hub", chaptly: "Hub", games: "Games & Puzzles", merch: "Sloane Fox Merch",
   carlosLibrary: "Carlos Library", programInfo: "Program", bookAppointment: "Program",
-  mensShed: "Men’s Shed", mensGroup: "Men’s Group", needleExchange: "Needle exchange support", testimonials: "User testimonials", safetyPlan: "Suicide safety plan", settings: "Settings", profile: "Profile",
+  mensShed: "Men’s Shed", mensGroup: "Men’s Group", needleExchange: "Needle exchange support", testimonials: "User testimonials", settings: "Settings", profile: "Profile",
   memory: "Profile", notifications: "Home", coordinator: "Message Juan", admin: "Admin",
   adminMessages: "Messages", adminBugReports: "Bug Reports", adminAppointments: "Appointments", teamProfile: "Team Profile",
   bugReport: "Report a Bug", userFeedback: "Share Feedback",
@@ -53,7 +51,7 @@ const SCREEN_BACK_LABELS = {
 const screenBackLabel = (screen) => SCREEN_BACK_LABELS[screen] || "Home";
 const LAST_SCREEN_STORAGE_KEY = (userId) => userId ? `rh_last_screen_${userId}` : "rh_last_screen_guest";
 const PENDING_AUTH_LANGUAGE_KEY = "rh_pending_auth_language";
-const RESTORABLE_SCREENS = new Set(["hub", "program", "guides", "chat", "journal", "toolkit", "resources", "intake", "virtualSupport", "campfire", "chaptly", "supportUs", "games", "merch", "carlosLibrary", "programInfo", "bookAppointment", "mensShed", "mensGroup", "needleExchange", "testimonials", "safetyPlan", "settings", "profile", "memory", "notifications", "coordinator"]);
+const RESTORABLE_SCREENS = new Set(["hub", "program", "guides", "chat", "journal", "toolkit", "resources", "intake", "virtualSupport", "campfire", "chaptly", "supportUs", "games", "merch", "carlosLibrary", "programInfo", "bookAppointment", "mensShed", "mensGroup", "needleExchange", "testimonials", "settings", "profile", "memory", "notifications", "coordinator"]);
 const ACTIVITY_PREF_KEY = "rh_activity_tracking_on";
 const ACTIVITY_HEARTBEAT_MS = 60 * 1000;
 const ACTIVITY_ACTIVE_WINDOW_MS = 2 * 60 * 1000;
@@ -645,7 +643,6 @@ export default function App() {
   const [plan, setPlan] = useState(null);
   const [progress, setProgress] = useState({});
   const [journal, setJournal] = useState([]);
-  const [safetyPlan, setSafetyPlan] = useState(EMPTY_SAFETY_PLAN);
   const [chats, setChats] = useState({});
   const [activeChar, setActiveChar] = useState("juan");
   const [activeTeamProfile, setActiveTeamProfile] = useState("lisa-boyd");
@@ -881,7 +878,7 @@ export default function App() {
     // cannot be decrypted, then starts a genuinely new empty vault.
     try {
       if (authEnabled && supabase && uid) {
-        await supabase.from("member_data").update({ profile: null, answers: null, plan: null, progress: {}, journal: [], safety_plan: null, encryption_meta: null, updated_at: new Date().toISOString() }).eq("user_id", uid);
+        await supabase.from("member_data").update({ profile: null, answers: null, plan: null, progress: {}, journal: [], encryption_meta: null, updated_at: new Date().toISOString() }).eq("user_id", uid);
       }
     } catch (e) { throw new Error("We couldn't reset the unrecoverable vault just now. Nothing was changed."); }
     try { localStorage.removeItem(vaultMetaStorageKey(uid)); localStorage.removeItem("rh_vault_meta"); } catch {}
@@ -970,7 +967,7 @@ export default function App() {
         }
 
         const { data: baseData, error } = await supabase.from("member_data")
-          .select("encryption_meta,profile,answers,plan,progress,journal,safety_plan")
+          .select("encryption_meta,profile,answers,plan,progress,journal")
           .eq("user_id", session.user.id).maybeSingle();
         if (cancelled) return;
         if (error) {
@@ -1098,7 +1095,6 @@ export default function App() {
       const resolvedProgress = remoteFirst ? plain?.progress : (pr || plain?.progress);
       const resolvedJournal = remoteFirst ? plain?.journal : (j || plain?.journal);
       const resolvedChats = remoteFirst ? plain?.chats : (c || plain?.chats);
-      const resolvedSafetyPlan = plain?.safety_plan;
       const resolvedMemories = remoteFirst ? plain?.memories : (mem || plain?.memories);
       let pendingAuthLanguage = null;
       try {
@@ -1122,7 +1118,6 @@ export default function App() {
       if (resolvedJournal) setJournal(resolvedJournal);
       if (resolvedChats) setChats(resolvedChats);
       if (resolvedMemories) setMemories(normalizeGuideMemoryState(resolvedMemories));
-      if (resolvedSafetyPlan) setSafetyPlan({ ...EMPTY_SAFETY_PLAN, ...resolvedSafetyPlan });
       if (remoteFirst) {
         for (const key of ["rh_profile", "rh_answers", "rh_plan", "rh_progress", "rh_journal", "rh_chats", "rh_memories"]) {
           try { localStorage.removeItem(key); } catch {}
@@ -1268,7 +1263,6 @@ export default function App() {
   }, [persistSensitiveCache, syncMemberData]);
   const saveProgress = useCallback((pr) => { setProgress(pr); void persistSensitiveCache("rh_progress", pr); void syncMemberData({ progress: pr }); }, [persistSensitiveCache, syncMemberData]);
   const saveJournal = useCallback((j) => { setJournal(j); void persistSensitiveCache("rh_journal", j); void syncMemberData({ journal: j }); }, [persistSensitiveCache, syncMemberData]);
-  const saveSafetyPlan = useCallback((next) => { const clean = { ...EMPTY_SAFETY_PLAN, ...(next || {}) }; setSafetyPlan(clean); void syncMemberData({ safety_plan: clean }); }, [syncMemberData]);
   const saveChats = useCallback((c) => { setChats(c); void persistSensitiveCache("rh_chats", c); }, [persistSensitiveCache]);
 
   // Keep a live ref so rapid saves build on the latest history
@@ -1586,11 +1580,11 @@ export default function App() {
       // the person between devices, instead of only ever living in one browser.
       try {
         const { data } = await supabase.from("member_data")
-          .select("profile,answers,plan,progress,journal,safety_plan,journal_pin_hash").eq("user_id", session.user.id).single();
+          .select("profile,answers,plan,progress,journal,journal_pin_hash").eq("user_id", session.user.id).single();
         if (data) {
           // Account has real data — it wins over whatever's cached on this device.
           const cloud = {}; const legacyCloud = {};
-          for (const field of ["profile", "answers", "plan", "progress", "journal", "safety_plan"]) {
+          for (const field of ["profile", "answers", "plan", "progress", "journal"]) {
             if (data[field] == null) continue;
             try { cloud[field] = await decryptJson(data[field], vaultKeyRef.current, `member_data.${field}`); }
             catch { if (!isEncrypted(data[field])) { cloud[field] = data[field]; legacyCloud[field] = data[field]; } else cloud[field] = null; }
@@ -1601,7 +1595,6 @@ export default function App() {
           if (cloud.plan) setPlan(cloud.plan);
           if (cloud.progress) setProgress(cloud.progress);
           if (Array.isArray(cloud.journal)) setJournal(cloud.journal);
-          if (cloud.safety_plan) setSafetyPlan({ ...EMPTY_SAFETY_PLAN, ...cloud.safety_plan });
           if (data.journal_pin_hash) {
             await sset(JOURNAL_PIN_STORAGE_KEY, { hash: data.journal_pin_hash, createdAt: Date.now(), accountSynced: true });
             setJournalPinSet(true); setJournalUnlocked(false);
@@ -1950,7 +1943,6 @@ export default function App() {
             responseSpeed={responseSpeed} speechLang={speechLang}
             onBack={back}
             onOpenTool={openTool}
-            onOpenSafetyPlan={() => go("safetyPlan")} safetyPlan={safetyPlan}
             onReplayIntro={() => { setRexIntroReplay(true); go("intro"); }}
           />
                 ) : screen === "journal" ? (
@@ -1961,13 +1953,11 @@ export default function App() {
               onBack={() => { setJournalUnlocked(false); planOriginRef.current ? returnToPlan() : back(); }} />
           )
         ) : screen === "toolkit" ? (
-            <Toolkit voiceOn={voiceOn} speechLang={speechLang} initial={toolkitInitial} onUseTool={tickToolTask} onOpenJournal={() => { if (planOriginRef.current) openPlanDestination("journal"); else go("journal"); }} onOpenGames={() => go("games")} onOpenSafetyPlan={() => go("safetyPlan")} onBack={planOriginRef.current ? returnToPlan : back} onHome={planOriginRef.current ? returnToPlan : back} onHomeLabel={planOriginRef.current ? "Your 8-Week Plan" : screenBackLabel(histRef.current[histRef.current.length - 1]?.screen || "hub")} />
+            <Toolkit voiceOn={voiceOn} speechLang={speechLang} initial={toolkitInitial} onUseTool={tickToolTask} onOpenJournal={() => { if (planOriginRef.current) openPlanDestination("journal"); else go("journal"); }} onOpenGames={() => go("games")} onBack={planOriginRef.current ? returnToPlan : back} onHome={planOriginRef.current ? returnToPlan : back} onHomeLabel={planOriginRef.current ? "Your 8-Week Plan" : screenBackLabel(histRef.current[histRef.current.length - 1]?.screen || "hub")} />
         ) : screen === "resources" ? (
             <ResourcesPage voiceOn={voiceOn} speechLang={speechLang} onOpenSafety={() => openTool("safety")} onOpenMensShed={() => go("mensShed")} onOpenProgramInfo={() => go("programInfo")} onOpenNeedleExchange={() => go("needleExchange")} onBack={back} />
         ) : screen === "needleExchange" ? (
           <NeedleExchangePage onBack={back} />
-        ) : screen === "safetyPlan" ? (
-          <SafetyPlanPage plan={safetyPlan} onSave={saveSafetyPlan} onBack={back} />
         ) : screen === "intake" ? (
           <ProgramIntake session={session} profile={profile} onBack={back} onReturnToProgram={() => { histRef.current = []; __backDestinationLabel = "Home"; setScreen("programInfo"); setTimeout(() => document.getElementById("program-join-the-program")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }} />
         ) : screen === "virtualSupport" ? (
@@ -3496,7 +3486,7 @@ function CarlosSpotlight() {
   );
 }
 
-function Toolkit({ voiceOn, speechLang, initial, onUseTool, onOpenJournal, onOpenGames, onOpenSafetyPlan, onBack, onHome, onHomeLabel = "Home" }) {
+function Toolkit({ voiceOn, speechLang, initial, onUseTool, onOpenJournal, onOpenGames, onBack, onHome, onHomeLabel = "Home" }) {
   const [tool, setTool] = useState(initial || null);
   const toolkitWelcome = "Welcome to the Toolkit — a collection of things that can help, whenever you need them. Take your time, look around, pick whatever feels right for you today. No rush at all — whenever you're ready.";
   const spokenToolkitWelcome = spokenIntro("toolkit", toolkitWelcome, speechLang);
@@ -3511,7 +3501,7 @@ function Toolkit({ voiceOn, speechLang, initial, onUseTool, onOpenJournal, onOpe
   if (tool === "breathing") return <BreathingTool onBack={() => setTool(null)} />;
   if (tool === "grounding") return <GroundingTool onBack={() => setTool(null)} />;
   if (tool === "meditation") return <MeditationTool onBack={() => setTool(null)} />;
-  if (tool === "safety") return <SafetyTool onBack={onHome || (() => setTool(null))} backLabel={onHomeLabel} onOpenSafetyPlan={onOpenSafetyPlan} />;
+  if (tool === "safety") return <SafetyTool onBack={onHome || (() => setTool(null))} backLabel={onHomeLabel} />;
   if (tool === "selfhelp") return <SelfHelpTool onBack={() => setTool(null)} />;
   if (tool === "affirmations") return <AffirmationsTool voiceOn={voiceOn} onBack={() => setTool(null)} />;
   if (tool === "calm") return <QuickCalm onBack={() => setTool(null)} />;
@@ -3940,33 +3930,7 @@ function SelfHelpTool({ onBack }) {
   );
 }
 
-function SafetyPlanPage({ plan, onSave, onBack }) {
-  const [draft, setDraft] = useState({ ...EMPTY_SAFETY_PLAN, ...(plan || {}) });
-  const [status, setStatus] = useState("");
-  useEffect(() => setDraft({ ...EMPTY_SAFETY_PLAN, ...(plan || {}) }), [plan]);
-  const field = (key, title, prompt) => <label style={{ display: "grid", gap: 6, color: T.ink, fontSize: 13, fontWeight: 800 }}><span>{title}</span><span style={{ color: T.sub, fontSize: 12, lineHeight: 1.4, fontWeight: 500 }}>{prompt}</span><textarea value={draft[key] || ""} onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))} rows={4} placeholder="Write whatever feels useful — there is no character limit." style={{ width: "100%", boxSizing: "border-box", resize: "vertical", border: `1px solid ${T.line}`, borderRadius: 14, padding: "11px 12px", color: T.ink, background: "#fff", font: "inherit", lineHeight: 1.5 }} /></label>;
-  const save = () => { onSave(draft); setStatus("Your safety plan has been saved privately to your account."); };
-  const clear = () => { if (!window.confirm("Clear your personal safety plan? This cannot be undone.")) return; const blank = { ...EMPTY_SAFETY_PLAN, professionals: "" }; setDraft(blank); onSave(blank); setStatus("Your safety plan has been cleared."); };
-  return <>
-    <Brand right={<BackBtn onBack={onBack} />} />
-    <div style={{ background: "linear-gradient(145deg, #e7f5ef 0%, #fffaf1 100%)", borderRadius: 24, padding: "22px 18px 20px", marginTop: 7, boxShadow: T.soft, border: `1px solid ${T.line}` }}><div style={{ display: "inline-flex", alignItems: "center", gap: 7, color: T.greenDk, fontSize: 10.5, fontWeight: 900, letterSpacing: 1, textTransform: "uppercase" }}><Shield size={16} /> Personal safety support</div><h1 style={{ margin: "10px 0 8px", color: T.greenDk, fontSize: 28, lineHeight: 1.1 }}>My suicide safety plan</h1><p style={{ margin: 0, color: T.sub, fontSize: 13.5, lineHeight: 1.55 }}>A plan for getting through hard moments, written in your own words. You can build it with a guide, save it privately, and change it whenever you need.</p></div>
-    <div style={{ marginTop: 12, background: "#fff0f0", border: "1px solid #efcaca", borderRadius: 17, padding: 14, color: T.ink, fontSize: 13, lineHeight: 1.52 }}><strong style={{ color: "#a53f42" }}>If you might act on thoughts of suicide, have a plan, or cannot stay safe right now:</strong> call <a href="tel:000" style={{ color: "#a53f42", fontWeight: 900 }}>000</a>, go to the nearest emergency department, or ask someone nearby to stay with you. This page and the AI guides cannot monitor you or keep you safe in an emergency.</div>
-    <div style={{ marginTop: 14, display: "grid", gap: 12 }}>
-      {field("warningSigns", "1. Warning signs", "What do you notice in your thoughts, feelings, body, or situation when things are starting to become unsafe?")}
-      {field("coping", "2. Things I can do myself", "What has helped you get through the next ten minutes before? Keep this realistic and easy to reach.")}
-      {field("distractions", "3. People and places that help me pause", "Who or what can give you a little space from the crisis, even without talking about everything?")}
-      {field("supports", "4. People I can ask for support", "Who can you tell plainly: ‘I’m not safe on my own right now’? Add phone numbers only if you want to.")}
-      {field("professionals", "5. Professional and emergency support", "Add services, clinicians, or local supports you want close by. Keep 000 and crisis services here if useful.")}
-      {field("environment", "6. Making my environment safer", "What could you move away from, hand to someone else, or ask someone to help you with during a dangerous moment?")}
-      {field("reasons", "7. What is worth staying for", "People, animals, places, hopes, responsibilities, memories, or small things you want to give yourself time to reach.")}
-    </div>
-    <div style={{ marginTop: 15, display: "flex", gap: 9 }}><button type="button" onClick={save} style={{ flex: 1, border: "none", borderRadius: 999, padding: "13px 14px", background: T.green, color: "#fff", fontWeight: 850, cursor: "pointer" }}>Save plan</button><button type="button" onClick={clear} style={{ border: "1px solid #efcccc", borderRadius: 999, padding: "13px 14px", background: "#fff7f7", color: "#a53f42", fontWeight: 800, cursor: "pointer" }}>Clear</button></div>
-    {status && <div role="status" style={{ marginTop: 11, background: "#edf8f0", border: "1px solid #cce7d2", borderRadius: 13, padding: "10px 12px", color: T.ink, fontSize: 12.5 }}>{status}</div>}
-    <div style={{ margin: "16px 2px 28px", color: T.sub, fontSize: 11.5, lineHeight: 1.5 }}>Your guide can use this plan only when you explicitly switch on sharing for that conversation. It is not a live safety-monitoring service.</div>
-  </>;
-}
-
-function SafetyTool({ onBack, backLabel = "Home", onOpenSafetyPlan }) {
+function SafetyTool({ onBack, backLabel = "Home" }) {
   const services = [
     { name: "Emergency", detail: "Call 000 now if someone is unconscious, not breathing normally, fitting, or you're scared for their life. Ambulances are there to help — not to get anyone in trouble.", tel: "000", accent: true },
     { name: "National Alcohol & Other Drug Hotline", detail: "Free, confidential advice and counselling, 24/7. Connects you to support in your state or territory.", tel: "1800250015", num: "1800 250 015" },
@@ -3981,7 +3945,6 @@ function SafetyTool({ onBack, backLabel = "Home", onOpenSafetyPlan }) {
         No judgement here. If you or someone you know uses substances, these are the things that genuinely
         keep people safe and alive — and the people you can call any time.
       </p>
-      {onOpenSafetyPlan && <button type="button" onClick={onOpenSafetyPlan} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, marginBottom: 16, border: "1px solid rgba(205,239,219,0.34)", borderRadius: 16, padding: "12px 14px", background: "linear-gradient(135deg, #e9f7ef, #d8eee5)", color: T.greenDk, fontWeight: 850, textAlign: "left", cursor: "pointer" }}><Shield size={19} /><span style={{ flex: 1 }}><span style={{ display: "block" }}>Make a personal safety plan</span><span style={{ display: "block", marginTop: 2, fontSize: 11.5, fontWeight: 600, color: T.sub }}>A private plan you can work through with a guide</span></span><ChevronRight size={18} /></button>}
 
       <div style={{ fontWeight: 700, color: "#edf6ef", margin: "0 2px 4px", textShadow: "0 1px 2px rgba(8,57,48,0.22)" }}>Detox &amp; rehab — Western Sydney</div>
       <p style={{ fontSize: 12.5, color: "rgba(239,247,240,0.86)", margin: "0 2px 10px", lineHeight: 1.5, textShadow: "0 1px 2px rgba(8,57,48,0.18)" }}>
@@ -8452,7 +8415,7 @@ function GuideRow({ char, onClick, big }) {
 }
 
 /* ---------- chat ---------- */
-function Chat({ char, profile, answers, history, setHistory, plan, progress, saveProgress, persona, memories, onConversation, voiceOn, setVoiceOn, onBack, onOpenTool, onOpenSafetyPlan, safetyPlan, embedded, planCoachContext, responseSpeed, speechLang, onReplayIntro }) {
+function Chat({ char, profile, answers, history, setHistory, plan, progress, saveProgress, persona, memories, onConversation, voiceOn, setVoiceOn, onBack, onOpenTool, embedded, planCoachContext, responseSpeed, speechLang, onReplayIntro }) {
   const { speak, stop, speaking, paused, pauseResume, prefetch } = useVoice(voiceOn);
   const guideWelcome = char.slug === "juan"
     ? "G'day, I'm Nicholas. Ask me anything — I'm here for it all. No question is too small, and no topic is off-limits."
@@ -8479,7 +8442,6 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
   const lastSubmittedTextRef = useRef({ text: "", at: 0 });
   const [err, setErr] = useState(null);
   const [crisisActive, setCrisisActive] = useState(false);
-  const [safetyPlanShared, setSafetyPlanShared] = useState(false);
   const scrollRef = useRef(null);
   const spoken = useRef(new Set());
   const [pendingImages, setPendingImages] = useState([]); // [{ dataUrl, mediaType, name, page }]
@@ -8656,10 +8618,6 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
       if (!plan) {
         system += `\n\n[They have NOT set up an 8-week plan. If — and only if — it comes up naturally (they mention wanting structure, direction, goals, or ask what else the app does), you may gently mention once that Carlos can build them a personalised 8-week plan from their 8-Week Plan page, whenever they feel ready. Never interrupt what they're actually talking about to bring it up, never repeat it if they don't take it up, and never push. If they're upset, in crisis, or working through something, do not mention it at all.]`;
       }
-      if (safetyPlanShared && safetyPlan) {
-        const planText = Object.entries(safetyPlan).filter(([, value]) => String(value || "").trim()).map(([key, value]) => `${key}: ${value}`).join("\n");
-        system += `\n\n[USER-APPROVED SAFETY PLAN CONTEXT] The person has explicitly chosen to share their current safety plan for this conversation. Use it only to help them review or complete the plan; do not expose it to anyone else, do not treat it as proof they are safe, and still prioritise 000/live support if there is immediate danger.\n${planText}`;
-      }
       if (memories && memories.length) {
         system += `\n\nWhat you remember about this person from past conversations (use it naturally to feel familiar and caring; never recite it back as a list): ${memories.join("; ")}.`;
       }
@@ -8830,7 +8788,6 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
             {searchMatches.length} found</span>}
         </div>
       )}
-      {onOpenSafetyPlan && <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "8px 0", padding: "9px 11px", borderRadius: 13, background: "#edf7f1", border: `1px solid ${T.line}`, color: T.ink, fontSize: 11.5 }}><input type="checkbox" checked={safetyPlanShared} onChange={(event) => setSafetyPlanShared(event.target.checked)} style={{ width: 17, height: 17, accentColor: T.green }} /><span style={{ flex: 1 }}><strong>Let {char.name} use my safety plan in this chat</strong><br /><span style={{ color: T.sub }}>Only for this conversation; you can turn it off any time.</span></span><button type="button" onClick={onOpenSafetyPlan} style={{ border: "none", background: "transparent", color: T.greenDk, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" }}>Open plan</button></div>}
       {!chatLayout && <div className="rh-guide-chat-disclosure">
         <Shield size={15} color={T.tealDk} style={{ flexShrink: 0, marginTop: 2 }} />
         <div><strong style={{ color: T.ink }}>Private AI guide chat.</strong> {CONVERSATION_PRIVACY_NOTICE}</div>
