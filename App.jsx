@@ -43,7 +43,7 @@ const SCREEN_BACK_LABELS = {
   guides: "Guides", chat: "Guide Chat", toolkit: "Toolkit", journal: "Private Journal",
   resources: "Support Directory", virtualSupport: "Hub", campfire: "Hub", supportUs: "Hub", chaptly: "Hub", games: "Games & Puzzles", merch: "Sloane Fox Merch",
   carlosLibrary: "Carlos Library", programInfo: "Program", bookAppointment: "Program",
-  mensShed: "Men’s Shed", mensGroup: "Men’s Group", needleExchange: "Needle exchange support", settings: "Settings", profile: "Profile",
+  mensShed: "Men’s Shed", mensGroup: "Men’s Group", needleExchange: "Needle exchange support", testimonials: "User testimonials", settings: "Settings", profile: "Profile",
   memory: "Profile", notifications: "Home", coordinator: "Message Juan", admin: "Admin",
   adminMessages: "Messages", adminBugReports: "Bug Reports", adminAppointments: "Appointments", teamProfile: "Team Profile",
   bugReport: "Report a Bug", userFeedback: "Share Feedback",
@@ -51,7 +51,7 @@ const SCREEN_BACK_LABELS = {
 const screenBackLabel = (screen) => SCREEN_BACK_LABELS[screen] || "Home";
 const LAST_SCREEN_STORAGE_KEY = (userId) => userId ? `rh_last_screen_${userId}` : "rh_last_screen_guest";
 const PENDING_AUTH_LANGUAGE_KEY = "rh_pending_auth_language";
-const RESTORABLE_SCREENS = new Set(["hub", "program", "guides", "chat", "journal", "toolkit", "resources", "intake", "virtualSupport", "campfire", "chaptly", "supportUs", "games", "merch", "carlosLibrary", "programInfo", "bookAppointment", "mensShed", "mensGroup", "needleExchange", "settings", "profile", "memory", "notifications", "coordinator"]);
+const RESTORABLE_SCREENS = new Set(["hub", "program", "guides", "chat", "journal", "toolkit", "resources", "intake", "virtualSupport", "campfire", "chaptly", "supportUs", "games", "merch", "carlosLibrary", "programInfo", "bookAppointment", "mensShed", "mensGroup", "needleExchange", "testimonials", "settings", "profile", "memory", "notifications", "coordinator"]);
 const ACTIVITY_PREF_KEY = "rh_activity_tracking_on";
 const ACTIVITY_HEARTBEAT_MS = 60 * 1000;
 const ACTIVITY_ACTIVE_WINDOW_MS = 2 * 60 * 1000;
@@ -1878,6 +1878,7 @@ export default function App() {
             onOpenChaptly={() => go("chaptly")}
             onOpenSupportUs={() => go("supportUs")}
             onOpenSafety={() => openTool("safety")}
+            onOpenTestimonials={() => go("testimonials")}
             onOpenNotifications={() => go("notifications")}
             onOpenCoordinator={() => go("coordinator")}
             onOpenMensGroup={() => go("mensGroup")}
@@ -1992,6 +1993,8 @@ export default function App() {
           <MensShedPage onBack={back} />
         ) : screen === "mensGroup" ? (
           <MensGroup onBack={back} />
+        ) : screen === "testimonials" ? (
+          <TestimonialsPage session={session} profile={profile} onBack={back} />
         ) : screen === "programInfo" ? (
           <ProgramInfo voiceOn={voiceOn} speechLang={speechLang} onBack={back} onMessageJuan={() => go("coordinator")} onOpenIntake={() => go("intake")} onBookAppointment={() => go("bookAppointment")} />
         ) : screen === "bookAppointment" ? (
@@ -8159,7 +8162,82 @@ function FrostedHubMenu({ open, onClose, voiceOn, onToggleVoice, authEnabled, is
   );
 }
 
-function Hub({ profile, plan, progress, saveProgress, journalCount, voiceOn, setVoiceOn, onOpenChat, onOpenRexTutorial, onOpenProgram, onOpenJournal, onOpenGuides, onOpenMerch, onOpenCarlosLibrary, onOpenGames, onOpenToolkit, onOpenResources, onOpenIntake, onOpenVirtualSupport, onOpenCampfire, onOpenChaptly, onOpenSupportUs, onOpenSafety, onOpenNotifications, onOpenCoordinator, onOpenSettings, onNotificationsChanged, onOpenMensGroup, onOpenMensShed, onOpenAdminMessages, onOpenProgramInfo, onReset, isAdmin, authEnabled, guestMode, onExitGuest, onOpenAdmin, onOpenProfile, onSignOut, session, rexHistory, onSaveRexChat, memories, onConversation, answers, rexPersona }) {
+function TestimonialsPage({ session, profile, onBack }) {
+  const placeholders = [
+    { id: "placeholder-1", placeholder: true, display_name: "Your story could be here", country: "Coming soon", body: "This space is ready for a real member story — a few honest words about what helped you feel supported, connected, or a little less alone." },
+    { id: "placeholder-2", placeholder: true, display_name: "A future Hub member", country: "Coming soon", body: "We’re making room for the small moments that matter: finding the right guide, taking one next step, or feeling understood without judgement." },
+  ];
+  const [testimonials, setTestimonials] = useState(placeholders);
+  const [name, setName] = useState(profile?.name && profile.name !== "friend" ? profile.name : "");
+  const [country, setCountry] = useState("");
+  const [body, setBody] = useState("");
+  const [loading, setLoading] = useState(Boolean(supabase && session?.user?.id));
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase || !session?.user?.id) { setLoading(false); return undefined; }
+    (async () => {
+      const { data, error } = await supabase.from("testimonials").select("id,display_name,country,body,created_at").order("created_at", { ascending: false }).limit(100);
+      if (!active) return;
+      if (error) setStatus("We couldn’t load the latest testimonials just now. You can still write yours below.");
+      else setTestimonials([...(data || []), ...placeholders]);
+      setLoading(false);
+    })();
+    return () => { active = false; };
+  }, [session?.user?.id]);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const cleanName = name.trim();
+    const cleanCountry = country.trim();
+    const cleanBody = body.trim();
+    if (!cleanName || !cleanCountry || !cleanBody) { setStatus("Please complete your name, country and testimonial before sharing."); return; }
+    if (!supabase || !session?.user?.id) { setStatus("Please sign in before sharing a testimonial."); return; }
+    setSaving(true); setStatus("");
+    const record = { user_id: session.user.id, display_name: cleanName, country: cleanCountry, body: cleanBody };
+    const { data, error } = await supabase.from("testimonials").insert(record).select("id,display_name,country,body,created_at").single();
+    if (error) { setStatus("We couldn’t save your testimonial just now. Please try again."); setSaving(false); return; }
+    setTestimonials((current) => [data, ...current]);
+    setBody("");
+    setStatus("Thank you — your testimonial is now showing on this page.");
+    setSaving(false);
+  };
+
+  return <>
+    <Brand right={<BackBtn onBack={onBack} />} />
+    <section style={{ background: "linear-gradient(145deg, #f9e8ef 0%, #fffaf5 52%, #e5f3ee 100%)", borderRadius: 26, padding: "24px 18px 21px", marginTop: 7, boxShadow: T.soft, border: "1px solid rgba(166,79,120,0.18)", position: "relative", overflow: "hidden" }}>
+      <div style={{ position: "absolute", width: 170, height: 170, borderRadius: "50%", right: -70, top: -72, background: "rgba(255,255,255,0.56)" }} />
+      <div style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 7, color: "#a64f78", fontSize: 10.5, fontWeight: 900, letterSpacing: 1, textTransform: "uppercase" }}><Heart size={16} fill="currentColor" /> Voices from the Hub</div>
+      <h1 style={{ position: "relative", margin: "10px 0 8px", color: T.greenDk, fontSize: 29, lineHeight: 1.08 }}>What the Hub means to people</h1>
+      <p style={{ position: "relative", margin: 0, color: T.sub, fontSize: 14, lineHeight: 1.55 }}>Real words from people who have spent time here. Read at your own pace, then add your own voice if you’d like to help someone else feel less alone.</p>
+    </section>
+    <div style={{ marginTop: 14, background: "#fffdf7", border: `1px solid ${T.line}`, borderRadius: 20, padding: 16, boxShadow: T.soft }}>
+      <div style={{ color: "#a64f78", fontSize: 10.5, fontWeight: 900, letterSpacing: 1, textTransform: "uppercase" }}>Share your experience</div>
+      <h2 style={{ margin: "5px 0 6px", color: T.ink, fontSize: 20 }}>Your words might help someone take the next step</h2>
+      <p style={{ margin: 0, color: T.sub, fontSize: 12.8, lineHeight: 1.5 }}>Your testimonial will appear on this page as soon as you share it. You can change the name shown here — it does not need to be your legal name.</p>
+      <form onSubmit={submit} style={{ display: "grid", gap: 10, marginTop: 14 }}>
+        <label style={{ display: "grid", gap: 5, color: T.ink, fontSize: 12.5, fontWeight: 800 }}>Name to display <span style={{ color: "#a64f78" }}>*</span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder="The name you’d like shown" style={{ boxSizing: "border-box", width: "100%", border: `1px solid ${T.line}`, borderRadius: 13, padding: "12px 13px", color: T.ink, background: "#fff", font: "inherit", fontWeight: 500 }} /></label>
+        <label style={{ display: "grid", gap: 5, color: T.ink, fontSize: 12.5, fontWeight: 800 }}>Country <span style={{ color: "#a64f78" }}>*</span><input required value={country} onChange={(event) => setCountry(event.target.value)} placeholder="Where are you from?" style={{ boxSizing: "border-box", width: "100%", border: `1px solid ${T.line}`, borderRadius: 13, padding: "12px 13px", color: T.ink, background: "#fff", font: "inherit", fontWeight: 500 }} /></label>
+        <label style={{ display: "grid", gap: 5, color: T.ink, fontSize: 12.5, fontWeight: 800 }}>Your testimonial <span style={{ color: "#a64f78" }}>*</span><textarea required value={body} onChange={(event) => setBody(event.target.value)} placeholder="Write as much or as little as feels right…" rows={7} style={{ boxSizing: "border-box", width: "100%", resize: "vertical", border: `1px solid ${T.line}`, borderRadius: 13, padding: "12px 13px", color: T.ink, background: "#fff", font: "inherit", lineHeight: 1.5 }} /></label>
+        <button type="submit" disabled={saving} style={{ border: "none", borderRadius: 999, padding: "13px 16px", background: "linear-gradient(135deg, #b65b83, #8f4269)", color: "#fff", fontWeight: 850, fontSize: 13.5, cursor: saving ? "wait" : "pointer", boxShadow: "0 8px 18px rgba(166,79,120,0.22)" }}>{saving ? "Sharing…" : "Share my testimonial"}</button>
+      </form>
+      {status && <div role="status" aria-live="polite" style={{ marginTop: 11, background: status.startsWith("Thank") ? "#edf8f0" : "#fff7ed", border: `1px solid ${status.startsWith("Thank") ? "#cce7d2" : "#edd9bc"}`, borderRadius: 13, padding: "10px 12px", color: T.ink, fontSize: 12.5, lineHeight: 1.45 }}>{status}</div>}
+    </div>
+    <div style={{ margin: "24px 0 10px", color: T.greenDk, fontSize: 21, fontWeight: 900 }}>Member voices</div>
+    {loading ? <div style={{ background: "#fff", borderRadius: 16, padding: 16, color: T.sub, fontSize: 13 }}>Loading testimonials…</div> : <div style={{ display: "grid", gap: 10 }}>
+      {testimonials.map((item) => <article key={item.id} style={{ background: item.placeholder ? "linear-gradient(135deg, #fffaf1, #fff)" : "#fff", border: `1px solid ${item.placeholder ? "#eadbbd" : T.line}`, borderRadius: 19, padding: 16, boxShadow: T.soft, opacity: item.placeholder ? 0.88 : 1 }}>
+        <div style={{ color: item.placeholder ? "#a47c1f" : "#a64f78", fontSize: 28, fontFamily: "Georgia, serif", lineHeight: 0.8 }}>“</div>
+        <p style={{ margin: "6px 0 13px", color: T.ink, fontSize: 14, lineHeight: 1.58, whiteSpace: "pre-wrap" }}>{item.body}</p>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, color: T.sub, fontSize: 12.5 }}><span style={{ width: 30, height: 30, borderRadius: 999, background: item.placeholder ? "#f4e5bb" : "#f1dce7", display: "grid", placeItems: "center", color: item.placeholder ? "#9a7419" : "#a64f78", fontWeight: 900 }}>{String(item.display_name || "?").slice(0, 1).toUpperCase()}</span><span><strong style={{ color: T.ink }}>{item.display_name}</strong><br />{item.country}</span></div>
+      </article>)}
+    </div>}
+    <p style={{ margin: "14px 2px 28px", color: T.sub, fontSize: 11.5, lineHeight: 1.45 }}>Testimonials are shared by app users. Please avoid including private contact details or information that could identify another person.</p>
+  </>;
+}
+
+function Hub({ profile, plan, progress, saveProgress, journalCount, voiceOn, setVoiceOn, onOpenChat, onOpenRexTutorial, onOpenProgram, onOpenJournal, onOpenGuides, onOpenMerch, onOpenCarlosLibrary, onOpenGames, onOpenToolkit, onOpenResources, onOpenIntake, onOpenVirtualSupport, onOpenCampfire, onOpenChaptly, onOpenSupportUs, onOpenSafety, onOpenNotifications, onOpenCoordinator, onOpenSettings, onOpenTestimonials, onNotificationsChanged, onOpenMensGroup, onOpenMensShed, onOpenAdminMessages, onOpenProgramInfo, onReset, isAdmin, authEnabled, guestMode, onExitGuest, onOpenAdmin, onOpenProfile, onSignOut, session, rexHistory, onSaveRexChat, memories, onConversation, answers, rexPersona }) {
   const { speak, stop, speaking } = useVoice(voiceOn);
   const nm = profile?.name && profile.name !== "friend" ? profile.name : "";
 
@@ -8277,6 +8355,8 @@ function Hub({ profile, plan, progress, saveProgress, journalCount, voiceOn, set
       </details>
 
       <Disclaimer />
+
+      {card(onOpenTestimonials, "#f7e8f0", "#a64f78", Heart, "App user testimonials", "Read what members say and share your own experience", undefined, { background: "linear-gradient(115deg, #f9e9f1 0%, #f1d5e2 52%, #fff5f3 100%)", border: "1px solid rgba(166,79,120,0.28)", iconBackground: "linear-gradient(145deg, #d895b0, #fff1f5)", iconColor: "#a64f78", arrowColor: "#a64f78" })}
 
       {authEnabled && (
         <div style={{ display: "flex", justifyContent: "center", marginTop: 18, marginBottom: 92 }}>
