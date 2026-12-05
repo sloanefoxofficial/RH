@@ -8174,6 +8174,7 @@ function TestimonialsPage({ session, profile, isAdmin = false, onBack }) {
   const [loading, setLoading] = useState(Boolean(supabase && session?.user?.id));
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
+  const withPlaceholders = (rows) => [...rows, ...placeholders.slice(0, Math.max(0, placeholders.length - rows.length))];
 
   useEffect(() => {
     let active = true;
@@ -8184,7 +8185,7 @@ function TestimonialsPage({ session, profile, isAdmin = false, onBack }) {
       const { data, error } = await query;
       if (!active) return;
       if (error) setStatus("We couldn’t load the latest testimonials just now. You can still write yours below.");
-      else setTestimonials([...(data || []), ...placeholders]);
+      else setTestimonials(withPlaceholders(data || []));
       setLoading(false);
     })();
     return () => { active = false; };
@@ -8201,7 +8202,7 @@ function TestimonialsPage({ session, profile, isAdmin = false, onBack }) {
     const record = { user_id: session.user.id, display_name: cleanName, country: cleanCountry, body: cleanBody };
     const { data, error } = await supabase.from("testimonials").insert(record).select("id,display_name,country,body,created_at,hidden").single();
     if (error) { setStatus("We couldn’t save your testimonial just now. Please try again."); setSaving(false); return; }
-    setTestimonials((current) => [data, ...current]);
+    setTestimonials((current) => withPlaceholders([data, ...current.filter((entry) => !entry.placeholder)]));
     setBody("");
     setStatus("Thank you — your testimonial is now showing on this page.");
     setSaving(false);
@@ -8214,7 +8215,7 @@ function TestimonialsPage({ session, profile, isAdmin = false, onBack }) {
       ? await supabase.from("testimonials").delete().eq("id", item.id)
       : await supabase.from("testimonials").update({ hidden: action === "hide" }).eq("id", item.id);
     if (result.error) { setStatus("That moderation change could not be saved. Please try again."); return; }
-    if (action === "delete") setTestimonials((current) => current.filter((entry) => entry.id !== item.id));
+    if (action === "delete") setTestimonials((current) => withPlaceholders(current.filter((entry) => entry.id !== item.id && !entry.placeholder)));
     else setTestimonials((current) => current.map((entry) => entry.id === item.id ? { ...entry, hidden: action === "hide" } : entry));
     setStatus(action === "delete" ? "Testimonial permanently deleted." : action === "hide" ? "Testimonial hidden from members." : "Testimonial visible to members again.");
   };
