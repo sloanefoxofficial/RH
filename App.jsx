@@ -8213,7 +8213,7 @@ function TestimonialsPage({ session, profile, onBack }) {
       <h1 style={{ position: "relative", margin: "10px 0 8px", color: T.greenDk, fontSize: 29, lineHeight: 1.08 }}>What the Hub means to people</h1>
       <p style={{ position: "relative", margin: 0, color: T.sub, fontSize: 14, lineHeight: 1.55 }}>Real words from people who have spent time here. Read at your own pace, then add your own voice if you’d like to help someone else feel less alone.</p>
     </section>
-    <div style={{ margin: "24px 0 10px", color: T.greenDk, fontSize: 21, fontWeight: 900 }}>Member voices</div>
+    <div style={{ margin: "24px 0 10px", color: "#fff8e8", fontSize: 21, fontWeight: 900, textShadow: "0 1px 3px rgba(6,70,63,0.38)" }}>Member experiences</div>
     {loading ? <div style={{ background: "#fff", borderRadius: 16, padding: 16, color: T.sub, fontSize: 13 }}>Loading testimonials…</div> : <div style={{ display: "grid", gap: 10 }}>
       {testimonials.map((item) => <article key={item.id} style={{ background: item.placeholder ? "linear-gradient(135deg, #fffaf1, #fff)" : "#fff", border: `1px solid ${item.placeholder ? "#eadbbd" : T.line}`, borderRadius: 19, padding: 16, boxShadow: T.soft, opacity: item.placeholder ? 0.88 : 1 }}>
         <div style={{ color: item.placeholder ? "#a47c1f" : "#a64f78", fontSize: 28, fontFamily: "Georgia, serif", lineHeight: 0.8 }}>“</div>
@@ -8357,7 +8357,7 @@ function Hub({ profile, plan, progress, saveProgress, journalCount, voiceOn, set
 
       <Disclaimer />
 
-      {card(onOpenTestimonials, "#f7e8f0", "#a64f78", Heart, "App user testimonials", "Read what members say and share your own experience", undefined, { marginTop: 26, background: "linear-gradient(115deg, #f9e9f1 0%, #f1d5e2 52%, #fff5f3 100%)", border: "1px solid rgba(166,79,120,0.28)", iconBackground: "linear-gradient(145deg, #d895b0, #fff1f5)", iconColor: "#a64f78", arrowColor: "#a64f78" })}
+      {card(onOpenTestimonials, "#f7e8f0", "#a64f78", Heart, "App user testimonials", "Read what members say and share your own experience", undefined, { button: { marginTop: 26 }, background: "linear-gradient(115deg, #f9e9f1 0%, #f1d5e2 52%, #fff5f3 100%)", border: "1px solid rgba(166,79,120,0.28)", iconBackground: "linear-gradient(145deg, #d895b0, #fff1f5)", iconColor: "#a64f78", arrowColor: "#a64f78" })}
 
       {authEnabled && (
         <div style={{ display: "flex", justifyContent: "center", marginTop: 18, marginBottom: 92 }}>
