@@ -1994,7 +1994,7 @@ export default function App() {
         ) : screen === "mensGroup" ? (
           <MensGroup onBack={back} />
         ) : screen === "testimonials" ? (
-          <TestimonialsPage session={session} profile={profile} onBack={back} />
+          <TestimonialsPage session={session} profile={profile} isAdmin={isAdmin} onBack={back} />
         ) : screen === "programInfo" ? (
           <ProgramInfo voiceOn={voiceOn} speechLang={speechLang} onBack={back} onMessageJuan={() => go("coordinator")} onOpenIntake={() => go("intake")} onBookAppointment={() => go("bookAppointment")} />
         ) : screen === "bookAppointment" ? (
@@ -8162,7 +8162,7 @@ function FrostedHubMenu({ open, onClose, voiceOn, onToggleVoice, authEnabled, is
   );
 }
 
-function TestimonialsPage({ session, profile, onBack }) {
+function TestimonialsPage({ session, profile, isAdmin = false, onBack }) {
   const placeholders = [
     { id: "placeholder-1", placeholder: true, display_name: "Your story could be here", country: "Coming soon", body: "This space is ready for a real member story — a few honest words about what helped you feel supported, connected, or a little less alone." },
     { id: "placeholder-2", placeholder: true, display_name: "A future Hub member", country: "Coming soon", body: "We’re making room for the small moments that matter: finding the right guide, taking one next step, or feeling understood without judgement." },
@@ -8179,14 +8179,16 @@ function TestimonialsPage({ session, profile, onBack }) {
     let active = true;
     if (!supabase || !session?.user?.id) { setLoading(false); return undefined; }
     (async () => {
-      const { data, error } = await supabase.from("testimonials").select("id,display_name,country,body,created_at").order("created_at", { ascending: false }).limit(100);
+      let query = supabase.from("testimonials").select("id,display_name,country,body,created_at,hidden").order("created_at", { ascending: false }).limit(100);
+      if (!isAdmin) query = query.eq("hidden", false);
+      const { data, error } = await query;
       if (!active) return;
       if (error) setStatus("We couldn’t load the latest testimonials just now. You can still write yours below.");
       else setTestimonials([...(data || []), ...placeholders]);
       setLoading(false);
     })();
     return () => { active = false; };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, isAdmin]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -8197,12 +8199,24 @@ function TestimonialsPage({ session, profile, onBack }) {
     if (!supabase || !session?.user?.id) { setStatus("Please sign in before sharing a testimonial."); return; }
     setSaving(true); setStatus("");
     const record = { user_id: session.user.id, display_name: cleanName, country: cleanCountry, body: cleanBody };
-    const { data, error } = await supabase.from("testimonials").insert(record).select("id,display_name,country,body,created_at").single();
+    const { data, error } = await supabase.from("testimonials").insert(record).select("id,display_name,country,body,created_at,hidden").single();
     if (error) { setStatus("We couldn’t save your testimonial just now. Please try again."); setSaving(false); return; }
     setTestimonials((current) => [data, ...current]);
     setBody("");
     setStatus("Thank you — your testimonial is now showing on this page.");
     setSaving(false);
+  };
+
+  const moderate = async (item, action) => {
+    if (!isAdmin || !supabase || item.placeholder) return;
+    if (action === "delete" && !window.confirm("Permanently delete this testimonial? This cannot be undone.")) return;
+    const result = action === "delete"
+      ? await supabase.from("testimonials").delete().eq("id", item.id)
+      : await supabase.from("testimonials").update({ hidden: action === "hide" }).eq("id", item.id);
+    if (result.error) { setStatus("That moderation change could not be saved. Please try again."); return; }
+    if (action === "delete") setTestimonials((current) => current.filter((entry) => entry.id !== item.id));
+    else setTestimonials((current) => current.map((entry) => entry.id === item.id ? { ...entry, hidden: action === "hide" } : entry));
+    setStatus(action === "delete" ? "Testimonial permanently deleted." : action === "hide" ? "Testimonial hidden from members." : "Testimonial visible to members again.");
   };
 
   return <>
@@ -8218,7 +8232,8 @@ function TestimonialsPage({ session, profile, onBack }) {
       {testimonials.map((item) => <article key={item.id} style={{ background: item.placeholder ? "linear-gradient(135deg, #fffaf1, #fff)" : "#fff", border: `1px solid ${item.placeholder ? "#eadbbd" : T.line}`, borderRadius: 19, padding: 16, boxShadow: T.soft, opacity: item.placeholder ? 0.88 : 1 }}>
         <div style={{ color: item.placeholder ? "#a47c1f" : "#a64f78", fontSize: 28, fontFamily: "Georgia, serif", lineHeight: 0.8 }}>“</div>
         <p style={{ margin: "6px 0 13px", color: T.ink, fontSize: 14, lineHeight: 1.58, whiteSpace: "pre-wrap" }}>{item.body}</p>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, color: T.sub, fontSize: 12.5 }}><span style={{ width: 30, height: 30, borderRadius: 999, background: item.placeholder ? "#f4e5bb" : "#f1dce7", display: "grid", placeItems: "center", color: item.placeholder ? "#9a7419" : "#a64f78", fontWeight: 900 }}>{String(item.display_name || "?").slice(0, 1).toUpperCase()}</span><span><strong style={{ color: T.ink }}>{item.display_name}</strong><br />{item.country}</span></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, color: T.sub, fontSize: 12.5 }}><span style={{ width: 30, height: 30, borderRadius: 999, background: item.placeholder ? "#f4e5bb" : "#f1dce7", display: "grid", placeItems: "center", color: item.placeholder ? "#9a7419" : "#a64f78", fontWeight: 900 }}>{String(item.display_name || "?").slice(0, 1).toUpperCase()}</span><span style={{ flex: 1 }}><strong style={{ color: T.ink }}>{item.display_name}</strong><br />{item.country}</span>{isAdmin && !item.placeholder && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}><button type="button" onClick={() => moderate(item, item.hidden ? "show" : "hide")} style={{ border: `1px solid ${item.hidden ? "#cce7d2" : "#eadbbd"}`, borderRadius: 999, padding: "6px 9px", background: item.hidden ? "#edf8f0" : "#fffaf1", color: item.hidden ? T.greenDk : "#8c6818", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>{item.hidden ? "Show" : "Hide"}</button><button type="button" onClick={() => moderate(item, "delete")} style={{ border: "1px solid #efcccc", borderRadius: 999, padding: "6px 9px", background: "#fff7f7", color: "#a53f42", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>Delete</button></div>}</div>
+        {isAdmin && item.hidden && <div style={{ marginTop: 10, display: "inline-block", borderRadius: 999, padding: "4px 8px", background: "#fff0f0", color: "#a53f42", fontSize: 10.5, fontWeight: 800 }}>Hidden from members</div>}
       </article>)}
     </div>}
     <div style={{ margin: "24px 0 10px", color: T.greenDk, fontSize: 21, fontWeight: 900 }}>Share your experience</div>
