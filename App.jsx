@@ -43,7 +43,7 @@ const SCREEN_BACK_LABELS = {
   guides: "Guides", chat: "Guide Chat", toolkit: "Toolkit", journal: "Private Journal",
   resources: "Support Directory", virtualSupport: "Hub", campfire: "Hub", supportUs: "Hub", chaptly: "Hub", games: "Games & Puzzles", merch: "Sloane Fox Merch",
   carlosLibrary: "Carlos Library", programInfo: "Program", bookAppointment: "Program",
-  mensShed: "Men’s Shed", mensGroup: "Men’s Group", settings: "Settings", profile: "Profile",
+  mensShed: "Men’s Shed", mensGroup: "Men’s Group", needleExchange: "Needle exchange support", settings: "Settings", profile: "Profile",
   memory: "Profile", notifications: "Home", coordinator: "Message Juan", admin: "Admin",
   adminMessages: "Messages", adminBugReports: "Bug Reports", adminAppointments: "Appointments", teamProfile: "Team Profile",
   bugReport: "Report a Bug", userFeedback: "Share Feedback",
@@ -51,7 +51,7 @@ const SCREEN_BACK_LABELS = {
 const screenBackLabel = (screen) => SCREEN_BACK_LABELS[screen] || "Home";
 const LAST_SCREEN_STORAGE_KEY = (userId) => userId ? `rh_last_screen_${userId}` : "rh_last_screen_guest";
 const PENDING_AUTH_LANGUAGE_KEY = "rh_pending_auth_language";
-const RESTORABLE_SCREENS = new Set(["hub", "program", "guides", "chat", "journal", "toolkit", "resources", "intake", "virtualSupport", "campfire", "chaptly", "supportUs", "games", "merch", "carlosLibrary", "programInfo", "bookAppointment", "mensShed", "mensGroup", "settings", "profile", "memory", "notifications", "coordinator"]);
+const RESTORABLE_SCREENS = new Set(["hub", "program", "guides", "chat", "journal", "toolkit", "resources", "intake", "virtualSupport", "campfire", "chaptly", "supportUs", "games", "merch", "carlosLibrary", "programInfo", "bookAppointment", "mensShed", "mensGroup", "needleExchange", "settings", "profile", "memory", "notifications", "coordinator"]);
 const ACTIVITY_PREF_KEY = "rh_activity_tracking_on";
 const ACTIVITY_HEARTBEAT_MS = 60 * 1000;
 const ACTIVITY_ACTIVE_WINDOW_MS = 2 * 60 * 1000;
@@ -1954,7 +1954,9 @@ export default function App() {
         ) : screen === "toolkit" ? (
             <Toolkit voiceOn={voiceOn} speechLang={speechLang} initial={toolkitInitial} onUseTool={tickToolTask} onOpenJournal={() => { if (planOriginRef.current) openPlanDestination("journal"); else go("journal"); }} onOpenGames={() => go("games")} onBack={planOriginRef.current ? returnToPlan : back} onHome={planOriginRef.current ? returnToPlan : back} onHomeLabel={planOriginRef.current ? "Your 8-Week Plan" : screenBackLabel(histRef.current[histRef.current.length - 1]?.screen || "hub")} />
         ) : screen === "resources" ? (
-            <ResourcesPage voiceOn={voiceOn} speechLang={speechLang} onOpenSafety={() => openTool("safety")} onOpenMensShed={() => go("mensShed")} onOpenProgramInfo={() => go("programInfo")} onBack={back} />
+            <ResourcesPage voiceOn={voiceOn} speechLang={speechLang} onOpenSafety={() => openTool("safety")} onOpenMensShed={() => go("mensShed")} onOpenProgramInfo={() => go("programInfo")} onOpenNeedleExchange={() => go("needleExchange")} onBack={back} />
+        ) : screen === "needleExchange" ? (
+          <NeedleExchangePage onBack={back} />
         ) : screen === "intake" ? (
           <ProgramIntake session={session} profile={profile} onBack={back} onReturnToProgram={() => { histRef.current = []; __backDestinationLabel = "Home"; setScreen("programInfo"); setTimeout(() => document.getElementById("program-join-the-program")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }} />
         ) : screen === "virtualSupport" ? (
@@ -9627,7 +9629,73 @@ function ProgramIntake({ session, profile, onBack, onReturnToProgram }) {
   </>;
 }
 
-function ResourcesPage({ voiceOn, speechLang, onOpenSafety, onOpenMensShed, onOpenProgramInfo, onBack }) {
+function NeedleExchangePage({ onBack }) {
+  const place = ({ title, address, hours, phone, detail, tone = "#28736f" }) => (
+    <div style={{ background: "#fff", border: `1px solid ${tone}25`, borderRadius: 16, padding: 13, boxShadow: T.soft }}>
+      <div style={{ fontWeight: 850, color: T.ink, fontSize: 14 }}>{title}</div>
+      <div style={{ color: T.sub, fontSize: 12.5, lineHeight: 1.48, marginTop: 5 }}>{address}</div>
+      {hours && <div style={{ color: T.sub, fontSize: 12.5, lineHeight: 1.48, marginTop: 3 }}><strong>Hours:</strong> {hours}</div>}
+      {phone && <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 8, color: tone, fontWeight: 800, fontSize: 12.5, textDecoration: "none" }}><Phone size={15} /> {phone}</a>}
+      {detail && <div style={{ color: T.sub, fontSize: 12.5, lineHeight: 1.48, marginTop: 6 }}>{detail}</div>}
+    </div>
+  );
+  const heading = (children) => <h2 style={{ margin: "22px 0 10px", color: T.greenDk, fontSize: 19, lineHeight: 1.18 }}>{children}</h2>;
+  const link = (href, children) => <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: T.blueDk, fontWeight: 800 }}>{children} <ExternalLink size={13} style={{ verticalAlign: "-2px" }} /></a>;
+  return <>
+    <Brand right={<BackBtn onBack={onBack} />} />
+    <div style={{ background: "linear-gradient(145deg, #e6f4ee 0%, #fbfcf8 54%, #fff0dc 100%)", borderRadius: 24, padding: "22px 18px 20px", marginTop: 7, boxShadow: T.soft, border: `1px solid ${T.line}` }}>
+      <div style={{ display: "inline-flex", alignItems: "center", gap: 7, color: T.greenDk, fontSize: 10.5, fontWeight: 900, letterSpacing: 1, textTransform: "uppercase" }}><Shield size={16} /> Addiction recovery · harm reduction</div>
+      <h1 style={{ margin: "10px 0 8px", color: T.greenDk, fontSize: 28, lineHeight: 1.1 }}>Needle exchange &amp; safer using support</h1>
+      <p style={{ margin: 0, color: T.sub, fontSize: 13.5, lineHeight: 1.55 }}>Free, confidential needle and syringe program (NSP) information for Western Sydney, South Western Sydney, Penrith and Nepean.</p>
+    </div>
+    <div style={{ marginTop: 12, background: "#edf8f0", border: "1px solid #cce7d2", borderRadius: 18, padding: 14, color: T.ink, fontSize: 13, lineHeight: 1.52 }}><strong>NSP services are free and confidential.</strong> You do not need ID or a Medicare card, and generally do not need an appointment. Services can provide sterile equipment, used-equipment disposal, naloxone, health advice and referrals. Please check current hours and availability before travelling.</div>
+    {heading("South Western Sydney · primary NSPs")}
+    <div style={{ display: "grid", gap: 9 }}>
+      {place({ title: "Liverpool — Health Connexions", address: "Health Services Building, Campbell Street, Liverpool (corner Campbell & Goulburn Streets)", hours: "Mon–Fri 9:00am–4:30pm", phone: "02 8738 6650", detail: "Full range of sterile equipment, health advice, naloxone, referrals and hep C testing." })}
+      {place({ title: "Bankstown — Primary NSP", address: "Bankstown Community Health Centre, 36–38 Raymond Street, Bankstown", hours: "Mon–Fri 8:30am–4:45pm", phone: "02 9780 2709" })}
+      {place({ title: "Fairfield / Carramar — Fairfield Community Health Centre / FLYHT", address: "Corner Mitchell Street and The Horsley Drive, Carramar", hours: "Mon–Fri 8:30am–5:00pm", phone: "02 8717 1717" })}
+      {place({ title: "Ingleburn Community Health Centre", address: "59 Cumberland Road, Ingleburn", hours: "Mon–Fri 8:30am–5:00pm" })}
+      {place({ title: "Liverpool Sexual Health Clinic", address: "Corner Elizabeth and Bigge Street, Liverpool", detail: "Self-service dispenser with fitpacks (five 1ml syringes) in the waiting room, plus a used-equipment return bin outside the main entrance." })}
+      {place({ title: "Miller — Core Community Services", address: "16 Woodward Crescent, Miller", hours: "Mon–Fri 9:00am–4:00pm" })}
+      {place({ title: "Narellan Community Health Centre", address: "14 Queen Street, Narellan", hours: "Mon–Fri 8:30am–5:00pm" })}
+      {place({ title: "Rosemeadow Community Health Centre", address: "5 Thomas Rose Drive, Rosemeadow", hours: "Mon–Fri 8:30am–5:00pm" })}
+      {place({ title: "Campbelltown — Traxside Youth Health Service", address: "4 Langdon Avenue, Campbelltown", hours: "Mon–Fri 9:00am–4:30pm" })}
+      {place({ title: "Campbelltown — Coopers Cottage", address: "Campbelltown Hospital, Therry Road, Campbelltown", hours: "Mon–Fri 7:30am–4:45pm; weekends 7:30am–3:00pm" })}
+      {place({ title: "Wollondilly Community Health Centre", address: "15 Harper Close, Tahmoor", hours: "Mon–Fri 8:30am–5:00pm" })}
+      {place({ title: "Bowral Community Health Centre", address: "20 Bendooley Street, Bowral", hours: "Mon–Fri 8:30am–5:00pm" })}
+    </div>
+    {heading("24-hour emergency departments")}
+    <div style={{ background: "#fff5f2", border: "1px solid #f0d3ca", borderRadius: 16, padding: 13, color: T.ink, fontSize: 12.8, lineHeight: 1.55 }}>These are emergency departments, not dedicated NSP outlets: <strong>Bankstown Hospital</strong> (Eldridge Road), <strong>Liverpool Hospital</strong> (Elizabeth Street), and <strong>Camden Hospital</strong> (Menangle Road) are listed as open 24 hours. Call <a href="tel:000" style={{ color: "#a53f42", fontWeight: 900 }}>000</a> for an emergency.</div>
+    {heading("Western Sydney · Parramatta, Harris Park and pharmacies")}
+    <div style={{ display: "grid", gap: 9 }}>
+      {place({ title: "Parramatta NSP", address: "Jeffrey House, Ground Floor, 162 Marsden Street, Parramatta", hours: "Mon 9am–4pm; Tue 2pm–4pm; Wed 9am–4pm; Thu 9:15am–4pm; Fri 9am–4pm", phone: "1800 721 733" })}
+      {place({ title: "Harris Park — Wayback Committee", address: "65 Marion Street, Harris Park", hours: "Mon–Fri from 9am" })}
+      {place({ title: "Blacktown NSP", address: "Listed on the NSW Health outlet map; check the official finder for the current address and hours." })}
+      {place({ title: "Pharmacy fitpack scheme", address: "Terry White Chemmart Cabramatta — Unit 1, 54 Park Road; Bonnyrigg Pharmacy — Shop 2, 1 Rigg Place; Old Toongabbie Pharmacy — Shop 2, 58–62 Fitzwilliam Road.", detail: "Pharmacy services may buy or swap fitpacks. Confirm the current service directly before travelling." })}
+    </div>
+    {heading("Penrith / Nepean")}
+    {place({ title: "Exchange on Parker — Nepean Hospital, Penrith", address: "Needle and syringe program with disposal bins, nursing clinic for vein and wound care, and vaccinations.", detail: "NUAA outreach also runs in Penrith, the Blue Mountains and Hawkesbury." })}
+    {heading("By post anywhere in NSW")}
+    <div style={{ background: "#f3eefb", border: "1px solid #ddd0ee", borderRadius: 16, padding: 13, color: T.ink, fontSize: 13, lineHeight: 1.55 }}><strong>NUAA Postal NSP</strong> provides free injecting equipment, naloxone and harm-reduction supplies in plain, unmarked packaging. Orders are dispatched within two business days. <a href="tel:0291716690" style={{ color: "#6d55b0", fontWeight: 850 }}>02 9171 6690</a> · {link("https://nuaa.org.au", "nuaa.org.au")}</div>
+    {heading("Find an outlet and get phone support")}
+    <div style={{ display: "grid", gap: 8, background: "#fff", border: `1px solid ${T.line}`, borderRadius: 16, padding: 13, fontSize: 13, lineHeight: 1.55 }}>
+      <div>{link("https://www.health.nsw.gov.au/hepatitis/Pages/nsp-outlets.aspx", "NSW Health NSP outlet map")}</div>
+      <div>{link("https://aivl.org.au/nsp-directory/", "AIVL NSP Directory")} — search by postcode or suburb.</div>
+      <div>{link("https://www.safesharps.org.au", "SafeSharps")} — find where to dispose of used gear.</div>
+      <div><a href="tel:0297940700" style={{ color: T.greenDk, fontWeight: 800 }}>SWSLHD Harm Reduction: 02 9794 0700</a> (Mon–Fri 8am–4:30pm)</div>
+      <div><a href="tel:1800644413" style={{ color: T.greenDk, fontWeight: 800 }}>NUAA PeerLine: 1800 644 413</a> (free peer support)</div>
+      <div><a href="tel:0291716650" style={{ color: T.greenDk, fontWeight: 800 }}>NUAA main office: 02 9171 6650</a> · 267 Broadway, Glebe</div>
+      <div><a href="tel:1800250015" style={{ color: T.greenDk, fontWeight: 800 }}>ADIS: 1800 250 015</a> (24/7 alcohol and drug information)</div>
+      <div><a href="tel:131126" style={{ color: T.greenDk, fontWeight: 800 }}>NSW Poisons: 13 11 26</a> · <a href="tel:1800633353" style={{ color: T.greenDk, fontWeight: 800 }}>Needle Clean Up: 1800 633 353</a></div>
+    </div>
+    {heading("Medically supervised injecting centre")}
+    <div style={{ background: "#fff0f0", border: "2px solid #d88c82", borderRadius: 18, padding: 15, color: T.ink, fontSize: 13, lineHeight: 1.55 }}><div style={{ color: "#a53f42", fontWeight: 900, fontSize: 16 }}>There is currently no medically supervised injecting room in Western Sydney.</div><p style={{ margin: "8px 0 0" }}>The Uniting Medically Supervised Injecting Centre (MSIC) is at <strong>66 Darlinghurst Road, Kings Cross</strong>, across from Kings Cross Station. It provides sterile equipment, overdose response and referrals. The supplied information notes that it does not supply drugs and lists access restrictions including age, pregnancy and first-time injecting; check the service directly for current operation, eligibility and access requirements before travelling.</p></div>
+    <div style={{ marginTop: 12, background: "#eaf5fb", border: "1px solid #c9e0ed", borderRadius: 16, padding: 13, color: T.ink, fontSize: 13, lineHeight: 1.55 }}><strong>Safer-use reminders:</strong> use sterile equipment, avoid sharing, do not use alone where possible, keep naloxone available, and call <a href="tel:000" style={{ color: "#a53f42", fontWeight: 900 }}>000</a> immediately if someone is unresponsive or having trouble breathing.</div>
+    <p style={{ margin: "16px 2px 28px", color: T.sub, fontSize: 11.5, lineHeight: 1.5 }}>Service locations, eligibility, opening hours and availability can change. Verify details with the service or official finder before travelling. This page provides harm-reduction information and is not a substitute for emergency or clinical care.</p>
+  </>;
+}
+
+function ResourcesPage({ voiceOn, speechLang, onOpenSafety, onOpenMensShed, onOpenProgramInfo, onOpenNeedleExchange, onBack }) {
   const [resourceQuery, setResourceQuery] = useState("");
   const [tocOpen, setTocOpen] = useState(false);
   const resourcesWelcome = "Hi, I'm Rex. The Support Directory brings together crisis help, health services, housing, food, recovery, community groups and other local support. You can browse by need or use the search box — type what you're looking for in your own words, like someone to talk to, housing or food, and I'll show you matching services. Take your time; you don't need to know a service's name first.";
@@ -9805,6 +9873,7 @@ function ResourcesPage({ voiceOn, speechLang, onOpenSafety, onOpenMensShed, onOp
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {resourceCard({ Icon: Shield, tint: "#e7eefb", color: T.blueDk, eyebrow: "Western Sydney public services", title: "Drug and Alcohol Health Services", href: "https://www.nsw.gov.au/departments-and-agencies/wslhd/services/drug-alcohol", phone: "02 8860 2565", children: "Western Sydney services include detoxification treatment, opioid treatment, counselling, outpatient and inpatient pathways, and specialist support. Self-referral is accepted and interpreter support is available." })}
         {resourceCard({ Icon: Shield, image: "/community/pill-testing-australia.jpg", imageAlt: "Pill Testing Australia logo", tint: "#fff7d6", color: "#8c6d00", eyebrow: "Drug checking and harm reduction", title: "Pill Testing Australia", href: "https://www.facebook.com/share/1AFvNyo2MR/", children: "Shares drug-checking information, public health education, and practical harm-reduction guidance to help people make more informed decisions and reduce risk around drug use.", actionLabel: "Open Facebook page" })}
+        {resourceCard({ Icon: Shield, tint: "#e7f4ed", color: T.greenDk, eyebrow: "Western Sydney · harm reduction", title: "Needle exchange & safer using support", onClick: onOpenNeedleExchange, children: "Free, confidential needle and syringe program locations, naloxone and safer-using information for Western Sydney, South Western Sydney and Penrith.", actionLabel: "Open local NSP guide" })}
         {resourceCard({ Icon: Heart, tint: "#f4e3d9", color: "#b56739", eyebrow: "Recovery support", title: "Odyssey House NSW", href: "https://odysseyhouse.com.au/", phone: "1800 397 739", children: "Alcohol and other drug support, including referral guidance for people looking for a recovery pathway." })}
       </div>
 
