@@ -8356,7 +8356,7 @@ function Hub({ profile, plan, progress, saveProgress, journalCount, voiceOn, set
 
       <Disclaimer />
 
-      {card(onOpenTestimonials, "#f7e8f0", "#a64f78", Heart, "App user testimonials", "Read what members say and share your own experience", undefined, { background: "linear-gradient(115deg, #f9e9f1 0%, #f1d5e2 52%, #fff5f3 100%)", border: "1px solid rgba(166,79,120,0.28)", iconBackground: "linear-gradient(145deg, #d895b0, #fff1f5)", iconColor: "#a64f78", arrowColor: "#a64f78" })}
+      {card(onOpenTestimonials, "#f7e8f0", "#a64f78", Heart, "App user testimonials", "Read what members say and share your own experience", undefined, { marginTop: 18, background: "linear-gradient(115deg, #f9e9f1 0%, #f1d5e2 52%, #fff5f3 100%)", border: "1px solid rgba(166,79,120,0.28)", iconBackground: "linear-gradient(145deg, #d895b0, #fff1f5)", iconColor: "#a64f78", arrowColor: "#a64f78" })}
 
       {authEnabled && (
         <div style={{ display: "flex", justifyContent: "center", marginTop: 18, marginBottom: 92 }}>
