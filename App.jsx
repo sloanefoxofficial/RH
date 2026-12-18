@@ -4160,6 +4160,10 @@ function Login({ stayLoggedIn = true, onStayLoggedInChange, uiLanguage = DEFAULT
         setErr("Those details didn't work. Check the email and password, or use ‘Forgot or need to set a password?’ to create a new password. Google-created accounts need to set a password before email sign-in will work.");
       } else if (code.includes("user_not_found") || message.includes("user not found")) {
         setErr("We couldn't find an account with that email. Check the address or choose ‘New here? Create an account’.");
+      } else if (mode === "signup" && (Number(e?.status) === 504 || /(?:http\s*)?504|gateway timeout|request_timeout|context deadline exceeded|timed out/.test(message))) {
+        setSignupConfirmation({ name: normalizedName, email: normalizedEmail, deliveryUncertain: true });
+        setTermsAccepted(false); setPrivacyAccepted(false);
+        setPw("");
       } else {
         setErr(e.message || "Something went wrong. Please try again.");
       }
@@ -4173,14 +4177,14 @@ function Login({ stayLoggedIn = true, onStayLoggedInChange, uiLanguage = DEFAULT
         <Brand />
         <section role="status" aria-live="polite" aria-labelledby="signup-confirmation-title" className="rh-in" style={{ background: "linear-gradient(145deg, #fffdf7 0%, #eef8ef 100%)", borderRadius: 24, padding: 20, boxShadow: T.soft, margin: "20px 0 16px", border: `1px solid ${T.line}` }}>
           <div aria-hidden="true" style={{ width: 54, height: 54, marginBottom: 14, borderRadius: 18, display: "grid", placeItems: "center", background: "#dff3e5", color: T.greenDk, fontSize: 28, fontWeight: 800 }}>✓</div>
-          <div style={{ color: T.greenDk, fontSize: 10.5, fontWeight: 900, letterSpacing: 0.9, textTransform: "uppercase" }}>One small step left</div>
+          <div style={{ color: T.greenDk, fontSize: 10.5, fontWeight: 900, letterSpacing: 0.9, textTransform: "uppercase" }}>{signupConfirmation.deliveryUncertain ? "Please check before retrying" : "One small step left"}</div>
           <h1 id="signup-confirmation-title" style={{ margin: "6px 0 8px", color: T.greenDk, fontSize: 25, lineHeight: 1.15 }}>Thank you for signing up{signupConfirmation.name ? `, ${signupConfirmation.name}` : ""}!</h1>
-          <p style={{ margin: "0 0 14px", color: T.ink, fontSize: 14, lineHeight: 1.55 }}>We’re so happy to have you here. To finish setting up your account, please check your email for a verification link and click it to confirm your email address.</p>
+          <p style={{ margin: "0 0 14px", color: T.ink, fontSize: 14, lineHeight: 1.55 }}>{signupConfirmation.deliveryUncertain ? "We’re so happy to have you here. Your signup took longer than expected, so we couldn’t confirm whether it completed. A verification email may still have been sent, so please check your inbox before trying again." : "We’re so happy to have you here. To finish setting up your account, please check your email for a verification link and click it to confirm your email address."}</p>
           <div style={{ padding: "12px 13px", borderRadius: 14, background: "rgba(255,255,255,0.82)", border: `1px solid ${T.line}` }}>
-            <div style={{ color: T.sub, fontSize: 11.5, marginBottom: 4 }}>We sent the link to</div>
+            <div style={{ color: T.sub, fontSize: 11.5, marginBottom: 4 }}>{signupConfirmation.deliveryUncertain ? "Check this address for a verification email" : "We sent the link to"}</div>
             <div style={{ color: T.ink, fontSize: 14, fontWeight: 800, overflowWrap: "anywhere" }}>{signupConfirmation.email}</div>
           </div>
-          <p style={{ margin: "12px 0 0", color: T.sub, fontSize: 12.5, lineHeight: 1.5 }}>If it doesn’t arrive soon, please check your spam or junk folder. Once you’ve verified your email, come back and sign in with your email and password. We’ll be glad to welcome you in.</p>
+          <p style={{ margin: "12px 0 0", color: T.sub, fontSize: 12.5, lineHeight: 1.5 }}>{signupConfirmation.deliveryUncertain ? "Please check your spam or junk folder too. If you find the verification link, click it, then return to sign in. If no email arrives after a few minutes, wait before trying again rather than repeatedly submitting the form." : "If it doesn’t arrive soon, please check your spam or junk folder. Once you’ve verified your email, come back and sign in with your email and password. We’ll be glad to welcome you in."}</p>
           <div style={{ marginTop: 18 }}>
             <Btn onClick={() => { setSignupConfirmation(null); setMode("signin"); setErr(null); setNotice(null); setPw(""); }}>Back to sign in</Btn>
           </div>
