@@ -9905,7 +9905,7 @@ function ResourcesPage({ voiceOn, speechLang, onOpenSafety, onOpenMensShed, onOp
         <section aria-labelledby="kat-holiday-calls-title" style={{ position: "relative", marginTop: 12, padding: 14, borderRadius: 16, background: "linear-gradient(135deg, #fffaf0 0%, #ffffff 72%)", border: "1px solid rgba(164,124,31,0.28)", boxShadow: "0 5px 14px rgba(37,78,54,0.06)" }}>
           <div style={{ color: "#8a6818", fontSize: 10, fontWeight: 900, letterSpacing: 0.9, textTransform: "uppercase" }}>Free holiday calls · Kat Anna</div>
           <h2 id="kat-holiday-calls-title" style={{ margin: "5px 0 5px", color: T.greenDk, fontSize: 17, lineHeight: 1.2 }}>A place to talk, listen, or just be with other men</h2>
-          <p style={{ margin: "0 0 10px", color: T.ink, fontSize: 12.5, lineHeight: 1.5 }}>Kat Anna’s message invites men to join free, relaxed holiday calls — no expectations. Times below are as listed in her message, with Sydney/NSW time added.</p>
+          <p style={{ margin: "0 0 10px", color: T.ink, fontSize: 12.5, lineHeight: 1.5 }}>Kat Anna runs weekly men’s calls through King’s Academy, including one for men navigating what she calls “Triple-A” (abused, accused, alienated). These free holiday Zoom gatherings welcome men who are missing their children, going through separation, grieving, or simply wanting company. Talk, listen, or just spend time with other men who understand — there’s no expectation to speak. Times below are as listed in her message, with Sydney/NSW time added.</p>
           <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
             {[
               ["Friday 18 December 2026", "Saturday 19 December 2026"],
