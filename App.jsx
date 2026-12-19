@@ -223,7 +223,7 @@ async function pushHeaders() {
   return headers;
 }
 
-const CONVERSATION_PRIVACY_NOTICE = "Your guide chats are part of your private Resilience Hub experience. To keep support consistent, each guide keeps its own private notes by default. Information from another guide is only available when you explicitly share it once or grant that guide ongoing permission, and you can revoke sharing at any time. Messages you send through Message Juan, bug reports, or feedback are separate and go to the human team only when you choose those options. Some chat text is processed by our AI service to generate replies. You can turn guide memory off or clear saved chats in your Profile.";
+const CONVERSATION_PRIVACY_NOTICE = "Your guide chats are part of your private Resilience Hub experience. To keep support consistent, each guide keeps its own private notes by default. Information from another guide is only available when you explicitly share it once or grant that guide ongoing permission, and you can revoke sharing at any time. Messages you send through Message Juan, bug reports, or feedback are separate and go to the human team only when you choose those options. Some chat text is processed by our AI service to generate replies. Optional Emotion-aware support is off by default; when enabled, a guide may tentatively reflect feelings suggested by your written words. It can be wrong and is not a diagnosis. It does not analyse voice tone or audio. The Hub does not create or save separate emotion scores or labels, though chat messages and replies remain subject to the usual chat-history controls. You can turn guide memory off or clear saved chats in your Profile.";
 
 const SHARED = `You are part of The Resilience Hub — a warm, plain-English wellbeing companion built by Juan Carroso (lived-experience founder) and Carlos Camacho, Registered Psychologist. Slogan: "You never have to walk it alone."
 Rules for every reply:
@@ -685,6 +685,7 @@ export default function App() {
   });
   const [isAdmin, setIsAdmin] = useState(false);
   const [activityTrackingOn, setActivityTrackingOn] = useState(true);
+  const [emotionAwareSupportOn, setEmotionAwareSupportOn] = useState(false);
   const [authChecked, setAuthChecked] = useState(!authEnabled);
   const [passwordRecovery, setPasswordRecovery] = useState(() => {
     try {
@@ -1077,6 +1078,8 @@ export default function App() {
       if (consent) setConsented(true);
       const tracking = await sget(ACTIVITY_PREF_KEY);
       setActivityTrackingOn(tracking !== false);
+      const emotionAware = await sget("rh_emotion_aware_support");
+      if (typeof emotionAware === "boolean") setEmotionAwareSupportOn(emotionAware);
     })();
   }, []);
 
@@ -1391,7 +1394,7 @@ export default function App() {
     }
   }, []);
 
-  const saveSettings = useCallback(({ textScale: ts, reduceMotion: rm, responseSpeed: rs, speechLang: sl, uiLanguage: ul, autoIntroVoice: ai, autoReplyVoice: ar, activityTracking: at }) => {
+  const saveSettings = useCallback(({ textScale: ts, reduceMotion: rm, responseSpeed: rs, speechLang: sl, uiLanguage: ul, autoIntroVoice: ai, autoReplyVoice: ar, activityTracking: at, emotionAwareSupport: eas }) => {
     if (typeof ts === "number") { setTextScale(ts); sset("rh_text_scale", ts); }
     if (typeof rm === "boolean") { setReduceMotion(rm); sset("rh_reduce_motion", rm); }
     if (rs === "chilled" || rs === "normal" || rs === "fast") { setResponseSpeed(rs); sset("rh_response_speed", rs); }
@@ -1400,6 +1403,7 @@ export default function App() {
     if (typeof ai === "boolean") { setAutoIntroVoiceOn(ai); __autoIntroVoiceOn = ai; sset("rh_auto_intro_voice", ai); }
     if (typeof ar === "boolean") { setAutoReplyVoiceOn(ar); __autoReplyVoiceOn = ar; sset("rh_auto_reply_voice", ar); }
     if (typeof at === "boolean") { setActivityTrackingOn(at); sset(ACTIVITY_PREF_KEY, at); }
+    if (typeof eas === "boolean") { setEmotionAwareSupportOn(eas); sset("rh_emotion_aware_support", eas); }
   }, [saveUiLanguage]);
 
   const setJournalPin = useCallback(async (pin, question, answer) => {
@@ -1420,7 +1424,8 @@ export default function App() {
 
   const restoreDefaultSettings = useCallback(() => {
     setTextScale(1); setReduceMotion(false); setResponseSpeed("normal"); setAutoIntroVoiceOn(true); setAutoReplyVoiceOn(true); __autoIntroVoiceOn = true; __autoReplyVoiceOn = true;
-    sset("rh_text_scale", 1); sset("rh_reduce_motion", false); sset("rh_response_speed", "normal"); sset("rh_auto_intro_voice", true); sset("rh_auto_reply_voice", true);
+    setEmotionAwareSupportOn(false);
+    sset("rh_text_scale", 1); sset("rh_reduce_motion", false); sset("rh_response_speed", "normal"); sset("rh_auto_intro_voice", true); sset("rh_auto_reply_voice", true); sset("rh_emotion_aware_support", false);
     saveUiLanguage(DEFAULT_UI_LANGUAGE);
   }, [saveUiLanguage]);
 
@@ -1909,7 +1914,7 @@ export default function App() {
             profile={profile} plan={plan} progress={progress} saveProgress={saveProgress}
             answers={answers} journalCount={journal.length} chats={chats}
             onSaveChat={saveCharChat} memories={memoryOn ? guideMemoryNotes(memories, "carlos") : []}
-            onConversation={(conversation) => refreshMemory("carlos", conversation)} voiceOn={voiceOn} setVoiceOn={setVoiceOn}
+            onConversation={(conversation) => refreshMemory("carlos", conversation)} voiceOn={voiceOn} setVoiceOn={setVoiceOn} emotionAwareSupportOn={emotionAwareSupportOn}
             responseSpeed={responseSpeed} speechLang={speechLang} onOpenTool={(key) => openPlanDestination("toolkit", key === "toolkit" ? null : key)} onOpenGames={() => openPlanDestination("games")}
             persona={guidePrompts.carlos ?? PERSONALITY_DEFAULTS.carlos}
             onOpenChat={(slug) => go("chat", slug)}
@@ -1939,7 +1944,7 @@ export default function App() {
             persona={guidePrompts[activeChar] ?? PERSONALITY_DEFAULTS[activeChar]}
             memories={memoryOn ? guideMemoryNotes(memories, activeChar) : []}
             onConversation={(conversation) => refreshMemory(activeChar, conversation)}
-            voiceOn={voiceOn} setVoiceOn={setVoiceOn}
+            voiceOn={voiceOn} setVoiceOn={setVoiceOn} emotionAwareSupportOn={emotionAwareSupportOn}
             responseSpeed={responseSpeed} speechLang={speechLang}
             onBack={back}
             onOpenTool={openTool}
@@ -2003,7 +2008,7 @@ export default function App() {
           <MemoryManager memories={memories} memoryOn={memoryOn}
             onSave={(list, on) => saveMemories(list, on)} onBack={back} />
         ) : screen === "settings" ? (
-              <Settings textScale={textScale} reduceMotion={reduceMotion} responseSpeed={responseSpeed} speechLang={speechLang} uiLanguage={uiLanguage} onChangeUiLanguage={saveUiLanguage} autoIntroVoice={autoIntroVoiceOn} autoReplyVoice={autoReplyVoiceOn} activityTrackingOn={activityTrackingOn}
+              <Settings textScale={textScale} reduceMotion={reduceMotion} responseSpeed={responseSpeed} speechLang={speechLang} uiLanguage={uiLanguage} onChangeUiLanguage={saveUiLanguage} autoIntroVoice={autoIntroVoiceOn} autoReplyVoice={autoReplyVoiceOn} activityTrackingOn={activityTrackingOn} emotionAwareSupportOn={emotionAwareSupportOn}
               journalPinSet={journalPinSet} journalPinQuestion={journalPinQuestion} journalPinHash={journalPinHash} journalPinAnswerHash={journalPinAnswerHash} onSetJournalPin={setJournalPin} onClearJournalPin={clearJournalPin} deviceUnlockEnabled={deviceUnlockEnabled} onSetDeviceUnlock={setDeviceUnlockPreference}
             installPromptAvailable={Boolean(installPromptEvent)} isStandalone={isStandalone} onPromptInstall={promptAppInstall}
             session={session} authEnabled={showAuth} onSave={saveSettings} onRestoreDefaults={restoreDefaultSettings} onExportVaultRecovery={exportVaultRecoveryPackage} onBack={back} onOpenMemory={() => go("memory")}
@@ -5951,7 +5956,7 @@ function MemoryManager({ memories, memoryOn, onSave, onBack }) {
 }
 
 /* ---------- accessibility settings ---------- */
-function Settings({ textScale, reduceMotion, responseSpeed, speechLang, uiLanguage = DEFAULT_UI_LANGUAGE, onChangeUiLanguage, autoIntroVoice, autoReplyVoice, activityTrackingOn = true, journalPinSet, journalPinQuestion = "", journalPinHash = null, journalPinAnswerHash = null, onSetJournalPin, onClearJournalPin, deviceUnlockEnabled = false, onSetDeviceUnlock, installPromptAvailable, isStandalone, onPromptInstall, session, authEnabled, onSave, onRestoreDefaults, onExportVaultRecovery, onBack, onOpenMemory, onOpenBugReport, onOpenFeedback }) {
+function Settings({ textScale, reduceMotion, responseSpeed, speechLang, uiLanguage = DEFAULT_UI_LANGUAGE, onChangeUiLanguage, autoIntroVoice, autoReplyVoice, activityTrackingOn = true, emotionAwareSupportOn = false, journalPinSet, journalPinQuestion = "", journalPinHash = null, journalPinAnswerHash = null, onSetJournalPin, onClearJournalPin, deviceUnlockEnabled = false, onSetDeviceUnlock, installPromptAvailable, isStandalone, onPromptInstall, session, authEnabled, onSave, onRestoreDefaults, onExportVaultRecovery, onBack, onOpenMemory, onOpenBugReport, onOpenFeedback }) {
   const [pushState, setPushState] = useState("checking"); // "checking" | "on" | "off" | "denied" | "unsupported" | "error"
   const [pushDetail, setPushDetail] = useState("");
   const [pushBusy, setPushBusy] = useState(false);
@@ -6111,6 +6116,18 @@ function Settings({ textScale, reduceMotion, responseSpeed, speechLang, uiLangua
           style={{ ...inputStyle, appearance: "auto" }}>
           {UI_LANGUAGES.map((language) => <option key={language.code} value={language.code}>{language.label} — {language.nativeLabel}</option>)}
         </select>
+      </div>
+
+      <div style={{ fontSize: 15, color: "#fff8e8", fontWeight: 900, letterSpacing: 0.7, textTransform: "uppercase", margin: "22px 2px 10px", padding: "9px 11px", borderRadius: 14, background: "rgba(7,74,62,0.34)", border: "1px solid rgba(255,248,232,0.22)", textShadow: "0 1px 3px rgba(8,48,40,0.35)" }}>AI guide support</div>
+      <div style={{ background: T.card, borderRadius: 18, padding: 16, boxShadow: T.soft, marginBottom: 14, display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 700 }}>Emotion-aware support</div>
+          <div style={{ fontSize: 12.5, color: T.sub, lineHeight: 1.45, marginTop: 4 }}>Optional and off by default. When on, guides may gently reflect feelings suggested by your written words, but can misread them and will not diagnose. Text only: voice tone and audio are not analysed. The Hub does not create or save separate emotion scores or labels; guide messages and replies stay in your chat history as usual. Your choice is saved on this device. See Privacy &amp; security for provider details.</div>
+        </div>
+        <button onClick={() => onSave({ emotionAwareSupport: !emotionAwareSupportOn })} aria-pressed={Boolean(emotionAwareSupportOn)} aria-label="Toggle emotion-aware support"
+          style={{ width: 52, height: 30, borderRadius: 999, border: "none", cursor: "pointer", background: emotionAwareSupportOn ? T.green : "#cfc6da", position: "relative", transition: "background .2s", flexShrink: 0 }}>
+          <span style={{ position: "absolute", top: 3, left: emotionAwareSupportOn ? 25 : 3, width: 24, height: 24, borderRadius: "50%", background: "#fff", transition: "left .2s" }} />
+        </button>
       </div>
 
       <div style={{ fontSize: 15, color: "#fff8e8", fontWeight: 900, letterSpacing: 0.7, textTransform: "uppercase", margin: "22px 2px 10px", padding: "9px 11px", borderRadius: 14, background: "rgba(7,74,62,0.34)", border: "1px solid rgba(255,248,232,0.22)", textShadow: "0 1px 3px rgba(8,48,40,0.35)" }}>Privacy &amp; service improvement</div>
@@ -6481,7 +6498,7 @@ function PrivacyLink({ style, variant }) {
               <X size={19} />
             </button>
             <h2 style={{ fontSize: 20, margin: "0 0 5px", paddingRight: 30 }}>Privacy & security</h2>
-            <p style={{ fontSize: 12.5, color: T.sub, margin: "0 0 16px", lineHeight: 1.45 }}>Plain-English notice · Updated 1 December 2026</p>
+            <p style={{ fontSize: 12.5, color: T.sub, margin: "0 0 16px", lineHeight: 1.45 }}>Plain-English notice · Updated 19 December 2026</p>
             <div style={{ background: "#fff4d6", border: "1px solid #f0d493", borderRadius: 15, padding: 13, marginBottom: 16, color: "#6b5118", fontSize: 13.5, lineHeight: 1.5, fontWeight: 700 }}>
               Important: no software can honestly promise absolute security. We use multiple protection layers, but please choose carefully what you share. The Hub is not an emergency, medical, or crisis-response service.
             </div>
@@ -6492,7 +6509,7 @@ function PrivacyLink({ style, variant }) {
               Your Journal PIN is a privacy lock for the Journal, not an account password or encryption key. You choose a recovery question and answer when setting it up. The PIN and recovery answer are stored as one-way hashes. Keep your account login secure and choose a recovery answer that others cannot guess.
             </div>
             {section("Support messages and reports", <>Messages to the real Juan, bug reports, feedback, appointment requests, and optional screenshots are sent only when you choose those features. They are protected by authenticated access and database/storage controls and are available to authorised Resilience Hub staff so they can respond or provide support. These submissions are not user-only encrypted. Other members cannot read them. Screenshots are optional and may contain sensitive details, so crop or hide anything unnecessary.</>)}
-            {section("AI and voice services", <>When you ask an AI guide to reply, the relevant content is sent through our server to Google AI Studio so a response can be generated. The Resilience Hub does <strong>not</strong> use your chats, journal content, or guide memory to train or fine-tune our AI guides. When guide memory is enabled, it is used only to personalise your future conversations with the guide(s) you have chosen, and you can review, edit, share, revoke, or clear it. When voice playback is requested, text may be sent through Fish Audio for Nicolas/Juan and Carlos, or Google Cloud Text-to-Speech for Mick and Lila, with browser speech as a fallback. These providers may process content under their own terms and retention practices. Do not enter information you are not comfortable sending to an AI or speech service.</>)}
+            {section("AI and voice services", <>When you ask an AI guide to reply, the relevant content is sent through our server to Google AI Studio; if that service is unavailable, the request may instead go to Anthropic’s Claude API (see below). The Resilience Hub does <strong>not</strong> use your chats, journal content, or guide memory to train or fine-tune our AI guides. Optional Emotion-aware support is off by default and can be enabled or disabled in Settings. If enabled, the same AI provider processes your written messages and relevant conversation context to help the guide respond with tentative emotional reflection. Inferences can be wrong and are not diagnoses. The Hub does not create or save separate emotion scores or labels, but guide replies and your messages remain in chat history under the usual controls, and AI providers process them under their own terms and retention practices. This feature does not analyse audio or voice tone. If you use microphone dictation, the browser turns speech into text; only the resulting transcript is used as chat text, not your voice tone. When voice playback is requested, reply text may be sent through Fish Audio for Nicolas/Juan and Carlos, or Google Cloud Text-to-Speech for Mick and Lila, with browser speech as a fallback. Do not enter information you are not comfortable sending to an AI or speech service.</>)}
             {section("Anthropic / Claude fallback", <>If Google AI Studio is unavailable, the Hub may send the relevant guide-chat or journal-unpacking request through our server to Anthropic’s Claude API. This can include what you write, relevant conversation context, and the instructions needed to generate the reply. Under Anthropic’s standard commercial API policy, inputs and outputs are automatically deleted from Anthropic’s backend within 30 days. Anthropic says commercial API inputs and outputs are not used to train its models by default. Exceptions may apply where data is needed to enforce its Usage Policy, investigate misuse or harm, comply with law, or where you explicitly provide feedback or permission. Anthropic may retain flagged content for up to 2 years and associated trust-and-safety classification scores for up to 7 years. The Resilience Hub does not send Anthropic feedback reports on your behalf. Do not enter information you are not comfortable sending to an AI provider.</>)}
             {section("Fish Audio voice processing", <>For Nicolas/Juan and Carlos voice playback, the text of the guide reply may be sent through our server to Fish Audio to create audio. Fish Audio’s privacy policy says it may retain personal data and content for as long as necessary to provide, maintain, improve, secure, and develop its services, and may retain information longer where required or permitted by law. Fish Audio’s policy also describes using information to improve its services, so we cannot promise that voice text is deleted immediately after playback or that it is never used for service improvement. The Hub does not send your journal or chat to Fish Audio unless you request voice playback for that reply. Do not use voice playback for information you are not comfortable sharing with Fish Audio.</>)}
             {section("Account, sign-in and notifications", <>The app uses Supabase authentication and database services. Email/password and Google sign-in may be available. “Stay logged in” controls session persistence; disable it on shared devices. The optional Journal PIN is separate from your account login and can be changed or removed in Settings using your PIN or recovery answer. Do not reuse your account password as your recovery answer. Push notification bodies are kept generic and should not contain journal text, message content, or crisis disclosures.</>)}
@@ -7600,7 +7617,7 @@ function MerchPage({ onBack }) {
 }
 
 /* ---------- Your 8-week program page ---------- */
-function ProgramPage({ profile, plan, progress, saveProgress, answers, journalCount, chats, onSaveChat, memories, onConversation, voiceOn, setVoiceOn, responseSpeed, speechLang, onOpenTool, onOpenGames, persona, onOpenChat, onOpenJournal, onStartPlan, onResetPlan, isSignupLanding, onBack }) {
+function ProgramPage({ profile, plan, progress, saveProgress, answers, journalCount, chats, onSaveChat, memories, onConversation, voiceOn, setVoiceOn, responseSpeed, speechLang, onOpenTool, onOpenGames, persona, onOpenChat, onOpenJournal, onStartPlan, onResetPlan, isSignupLanding, onBack, emotionAwareSupportOn = false }) {
   const [coachOpen, setCoachOpen] = useState(false);
   const programWelcome = PROGRAM_WELCOME_TEXT;
   const spokenProgramWelcome = spokenIntro("plan", programWelcome, speechLang);
@@ -7990,7 +8007,7 @@ function ProgramPage({ profile, plan, progress, saveProgress, answers, journalCo
         <div style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(44,42,51,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 10 }}>
           <div style={{ width: "100%", maxWidth: 460, maxHeight: "88vh", overflowY: "auto", background: T.bgMid, borderRadius: "24px 24px 16px 16px", boxShadow: T.lift, padding: "10px 12px 14px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "2px 2px 8px" }}><div style={{ fontWeight: 800, fontSize: 15 }}>Carlos · plan coach</div><button onClick={() => setCoachOpen(false)} aria-label="Close Carlos plan coach" style={{ width: 34, height: 34, borderRadius: "50%", border: "none", background: "#fff", color: T.ink, cursor: "pointer", display: "grid", placeItems: "center" }}><X size={18} /></button></div>
-            <Chat char={CHARS.carlos} profile={profile} answers={answers} history={chats?.carlos || []} setHistory={(h) => onSaveChat && onSaveChat("carlos", h)} plan={plan} progress={progress} saveProgress={saveProgress} persona={persona} memories={memories} onConversation={onConversation} voiceOn={voiceOn} setVoiceOn={setVoiceOn} responseSpeed={responseSpeed} onBack={() => setCoachOpen(false)} onOpenTool={onOpenTool} embedded planCoachContext={coachContext} />
+            <Chat char={CHARS.carlos} profile={profile} answers={answers} history={chats?.carlos || []} setHistory={(h) => onSaveChat && onSaveChat("carlos", h)} plan={plan} progress={progress} saveProgress={saveProgress} persona={persona} memories={memories} onConversation={onConversation} voiceOn={voiceOn} setVoiceOn={setVoiceOn} responseSpeed={responseSpeed} onBack={() => setCoachOpen(false)} onOpenTool={onOpenTool} embedded planCoachContext={coachContext} emotionAwareSupportOn={emotionAwareSupportOn} />
           </div>
         </div>
       )}
@@ -8459,7 +8476,7 @@ function GuideRow({ char, onClick, big }) {
 }
 
 /* ---------- chat ---------- */
-function Chat({ char, profile, answers, history, setHistory, plan, progress, saveProgress, persona, memories, onConversation, voiceOn, setVoiceOn, onBack, onOpenTool, embedded, planCoachContext, responseSpeed, speechLang, onReplayIntro }) {
+function Chat({ char, profile, answers, history, setHistory, plan, progress, saveProgress, persona, memories, onConversation, voiceOn, setVoiceOn, onBack, onOpenTool, embedded, planCoachContext, responseSpeed, speechLang, onReplayIntro, emotionAwareSupportOn = false }) {
   const { speak, stop, speaking, paused, pauseResume, prefetch } = useVoice(voiceOn);
   const guideWelcome = char.slug === "juan"
     ? "G'day, I'm Nicholas. Ask me anything — I'm here for it all. No question is too small, and no topic is off-limits."
@@ -8650,6 +8667,9 @@ function Chat({ char, profile, answers, history, setHistory, plan, progress, sav
     setBusy(true);
     try {
       let system = char.system + contextBlock(profile, answers);
+      if (emotionAwareSupportOn) {
+        system += `\n\n[OPTIONAL EMOTION-AWARE SUPPORT — enabled by the person] Use only cues in the person's written words in this chat to shape a more attuned reply. Do not infer emotion from voice, audio, voice tone, images, identity, or other personal characteristics. If a feeling seems relevant, reflect it tentatively (for example, “It sounds like this may feel frustrating — have I got that right?”); ask or leave room for correction rather than asserting what they feel. If uncertain, do not name an emotion; focus on what they explicitly said and need. Never diagnose, assign a psychological label, claim certainty, or treat inferred emotion alone as evidence of crisis or danger. Respond to direct statements and the existing safety rules, not inferred mood. Do not generate, report, or store a separate emotion score or label.`;
+      }
       if (planCoachContext && char.slug === "carlos") system += `\n\n[CONTEXTUAL PLAN COACH]\n${planCoachContext}`;
       const note = (persona || "").trim();
       if (note) {
